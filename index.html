@@ -1,0 +1,1472 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Kakiyo — The autonomous SDR that actually sounds human</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="icon" href="assets/kakiyo-mark.png">
+<style>
+  :root{
+    --brand:#2F63EB;
+    --brand-600:#2555d4;
+    --brand-050:#eef3ff;
+    --ink:#0A0A0B;
+    --ink-2:#2a2a2e;
+    --ink-3:#5a5a62;
+    --ink-4:#8a8a93;
+    --bg:#FAFAF7;
+    --panel:#F2F3EE;
+    --panel-2:#EEF1F9;
+    --line:rgba(10,10,11,.09);
+    --line-2:rgba(10,10,11,.14);
+    --ok:#1f9a5a;
+    --radius:14px;
+    --radius-lg:22px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:'Inter', system-ui, sans-serif;
+    background:var(--bg);
+    color:var(--ink);
+    -webkit-font-smoothing:antialiased;
+    text-rendering:optimizeLegibility;
+    font-feature-settings:"ss01","cv11";
+  }
+  .display{font-family:'Inter Tight', 'Inter', sans-serif; letter-spacing:-.03em; font-weight:700;}
+  .mono{font-family:'JetBrains Mono', ui-monospace, monospace; letter-spacing:-.01em;}
+  a{color:inherit; text-decoration:none}
+  button{font-family:inherit}
+  .container{max-width:1240px; margin:0 auto; padding:0 28px;}
+  .hairline{border-top:1px solid var(--line);}
+  .hairline-b{border-bottom:1px solid var(--line);}
+
+  /* ===== NAV ===== */
+  .nav{
+    position:sticky; top:0; z-index:50;
+    background:rgba(250,250,247,.82);
+    backdrop-filter:saturate(140%) blur(10px);
+    -webkit-backdrop-filter:saturate(140%) blur(10px);
+    border-bottom:1px solid var(--line);
+  }
+  .nav-inner{display:flex; align-items:center; justify-content:space-between; height:64px;}
+  .brand{display:flex; align-items:center; gap:10px; font-weight:700; font-size:17px; letter-spacing:-.02em;}
+  .brand img{width:22px; height:22px;}
+  .nav-links{display:flex; gap:28px; font-size:14px; color:var(--ink-2);}
+  .nav-links a{position:relative;}
+  .nav-links a:hover{color:var(--ink)}
+  .nav-cta{display:flex; align-items:center; gap:10px;}
+  .btn{
+    display:inline-flex; align-items:center; gap:8px;
+    height:38px; padding:0 16px; border-radius:9px;
+    font-size:14px; font-weight:500; cursor:pointer;
+    border:1px solid var(--line-2); background:transparent; color:var(--ink);
+    transition:all .15s ease;
+  }
+  .btn:hover{background:#fff; border-color:var(--ink)}
+  .btn-primary{background:var(--ink); color:#fff; border-color:var(--ink);}
+  .btn-primary:hover{background:var(--brand); border-color:var(--brand);}
+  .btn-brand{background:var(--brand); color:#fff; border-color:var(--brand);}
+  .btn-brand:hover{background:var(--brand-600); border-color:var(--brand-600);}
+  .btn-lg{height:46px; padding:0 22px; font-size:15px; border-radius:11px;}
+
+  /* ===== HERO A: split canvas ===== */
+  .hero{position:relative; overflow:hidden;}
+  .hero-inner{display:grid; grid-template-columns: 1.05fr 1fr; gap:60px; padding:72px 0 80px; align-items:center;}
+  .eyebrow{
+    display:inline-flex; align-items:center; gap:10px;
+    padding:6px 12px 6px 8px; border:1px solid var(--line-2); border-radius:999px;
+    font-size:12.5px; color:var(--ink-2); background:#fff;
+  }
+  .eyebrow .dot{width:7px; height:7px; border-radius:999px; background:var(--brand); box-shadow:0 0 0 4px rgba(47,99,235,.18)}
+  .eyebrow b{font-weight:600; color:var(--ink)}
+  h1.hero-title{
+    font-family:'Inter Tight', sans-serif;
+    font-size: clamp(44px, 6.2vw, 84px);
+    line-height:.95;
+    letter-spacing:-.045em;
+    font-weight:700;
+    margin:22px 0 20px;
+  }
+  h1.hero-title .ink-light{color:var(--ink-4); font-weight:500;}
+  h1.hero-title .brandword{
+    color:var(--brand);
+    font-style:italic;
+    font-family:'Inter Tight', serif;
+  }
+  .hero-sub{
+    font-size:19px; line-height:1.5; color:var(--ink-2);
+    max-width:520px; margin:0 0 32px;
+  }
+  .hero-cta{display:flex; gap:12px; flex-wrap:wrap; align-items:center;}
+  .hero-meta{display:flex; gap:24px; margin-top:28px; color:var(--ink-3); font-size:13px;}
+  .hero-meta .chk{color:var(--brand); margin-right:6px; font-weight:700;}
+
+  /* decorative asterisk mark, parallax */
+  .mark-ghost{
+    position:absolute; right:-80px; top:-60px;
+    width:520px; height:520px; opacity:.05;
+    pointer-events:none;
+    transition:transform .2s linear;
+  }
+
+  /* Chat canvas */
+  .chat-canvas{
+    position:relative;
+    background:#fff;
+    border:1px solid var(--line);
+    border-radius:var(--radius-lg);
+    padding:20px;
+    box-shadow: 0 1px 0 rgba(10,10,11,.03), 0 30px 60px -30px rgba(10,10,11,.18), 0 10px 30px -20px rgba(47,99,235,.25);
+  }
+  .cc-topbar{
+    display:flex; align-items:center; justify-content:space-between;
+    padding-bottom:14px; border-bottom:1px solid var(--line); margin-bottom:16px;
+  }
+  .cc-topbar .left{display:flex; align-items:center; gap:10px; font-size:13px; color:var(--ink-2);}
+  .cc-topbar .avatar{
+    width:32px; height:32px; border-radius:999px;
+    background:linear-gradient(135deg,#d6e0f9,#b9c7ee);
+    display:grid; place-items:center; font-weight:600; color:var(--brand-600); font-size:13px;
+  }
+  .cc-topbar .right{display:flex; align-items:center; gap:8px; font-size:12px; color:var(--ink-3);}
+  .status-pill{
+    display:inline-flex; align-items:center; gap:6px;
+    padding:4px 10px; border-radius:999px; background:#eaf5ee; color:#0f7a3f; font-size:11.5px; font-weight:500;
+  }
+  .status-pill .pulse{
+    width:6px; height:6px; border-radius:999px; background:#12a35a;
+    animation:pulse 1.6s ease-in-out infinite;
+  }
+  @keyframes pulse{0%,100%{opacity:1; transform:scale(1)} 50%{opacity:.45; transform:scale(.8)}}
+
+  .msg-row{display:flex; margin:10px 0; gap:10px; animation:msgIn .4s ease both;}
+  .msg-row.out{justify-content:flex-end;}
+  .msg-row .a{
+    width:26px; height:26px; border-radius:999px; flex:0 0 26px;
+    background:#e8ecf7; display:grid; place-items:center; font-size:11px; color:var(--brand-600); font-weight:600;
+  }
+  .bubble{
+    max-width:78%; padding:10px 14px; border-radius:14px;
+    font-size:14px; line-height:1.45; color:var(--ink);
+    background:#f3f4ef; border:1px solid var(--line);
+  }
+  .bubble.out{background:var(--brand); color:#fff; border-color:var(--brand); border-bottom-right-radius:6px;}
+  .bubble.in{border-bottom-left-radius:6px;}
+  .bubble .mini{font-size:11px; color:var(--ink-4); margin-top:4px; letter-spacing:.02em;}
+  .bubble.out .mini{color:rgba(255,255,255,.7)}
+  @keyframes msgIn{from{transform:translateY(6px); opacity:0} to{transform:none; opacity:1}}
+
+  .composer{
+    margin-top:16px; padding:12px 14px;
+    border:1px solid var(--line); border-radius:12px;
+    background:#fafaf7;
+    display:flex; align-items:center; gap:10px;
+    font-size:13.5px; color:var(--ink-2);
+  }
+  .composer .gen-label{
+    font-family:'JetBrains Mono', monospace; font-size:11px;
+    color:var(--brand); letter-spacing:.02em;
+    padding:2px 7px; background:var(--brand-050); border-radius:5px;
+  }
+  .caret{display:inline-block; width:1px; height:15px; background:var(--ink); margin-left:1px; vertical-align:-2px; animation:caret 1s steps(2) infinite;}
+  @keyframes caret{50%{opacity:0}}
+
+  /* side annotations around canvas */
+  .anno{
+    position:absolute; font-family:'JetBrains Mono', monospace; font-size:11px;
+    color:var(--ink-3); white-space:nowrap;
+  }
+  .anno .dash{display:inline-block; width:24px; border-top:1px dashed var(--line-2); vertical-align:middle; margin-right:8px;}
+  .anno.a1{top:-14px; left:28px;}
+  .anno.a2{bottom:-14px; right:28px; background:var(--bg); padding:0 6px;}
+
+  /* meeting booked toast */
+  .booked{
+    margin-top:14px;
+    display:flex; align-items:center; gap:12px;
+    padding:12px 14px; border-radius:12px;
+    background:#f0faf4; border:1px solid #cfe9d9;
+  }
+  .booked .ic{
+    width:28px; height:28px; border-radius:8px; background:#0f7a3f; color:#fff;
+    display:grid; place-items:center; font-weight:700; font-size:13px;
+  }
+  .booked .t{font-size:13px; color:#0a5a30; font-weight:600;}
+  .booked .s{font-size:11.5px; color:#14764a;}
+
+  /* ===== LOGO MARQUEE ===== */
+  .logos{
+    padding:28px 0 40px;
+    border-top:1px solid var(--line);
+    border-bottom:1px solid var(--line);
+    background:linear-gradient(180deg,#fff,var(--bg));
+  }
+  .logos-label{
+    font-family:'JetBrains Mono', monospace; font-size:11px;
+    letter-spacing:.12em; text-transform:uppercase; color:var(--ink-3);
+    text-align:center; margin-bottom:20px;
+  }
+  .marquee{overflow:hidden; mask-image:linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);}
+  .marquee-track{display:flex; gap:64px; animation:scroll 30s linear infinite; width:max-content;}
+  @keyframes scroll{to{transform:translateX(-50%)}}
+  .logo-chip{
+    font-family:'Inter Tight', sans-serif; font-weight:700;
+    font-size:22px; letter-spacing:-.02em; color:var(--ink-3);
+    display:flex; align-items:center; gap:8px; opacity:.75;
+    transition:opacity .2s, color .2s;
+  }
+  .logo-chip:hover{opacity:1; color:var(--ink)}
+  .logo-chip .glyph{width:20px; height:20px; border-radius:5px; background:currentColor; opacity:.35;}
+
+  /* ===== SECTIONS ===== */
+  section{padding:110px 0;}
+  .section-head{max-width:760px; margin:0 auto 56px; text-align:center;}
+  .section-kicker{
+    display:inline-block; font-family:'JetBrains Mono', monospace; font-size:11px;
+    color:var(--brand); letter-spacing:.14em; text-transform:uppercase; margin-bottom:14px;
+  }
+  .section-title{
+    font-family:'Inter Tight', sans-serif; font-weight:700;
+    font-size:clamp(36px, 4.4vw, 56px); line-height:1.02; letter-spacing:-.035em; margin:0 0 18px;
+  }
+  .section-title em{font-style:italic; color:var(--brand); font-family:'Inter Tight', serif;}
+  .section-sub{font-size:18px; color:var(--ink-3); line-height:1.55;}
+
+  /* FEATURES */
+  .feat-grid{
+    display:grid; grid-template-columns:repeat(3, 1fr); gap:1px;
+    background:var(--line); border:1px solid var(--line); border-radius:var(--radius-lg); overflow:hidden;
+  }
+  .feat{
+    background:#fff; padding:32px 28px 28px; min-height:260px;
+    display:flex; flex-direction:column; gap:14px;
+    position:relative;
+  }
+  .feat .ic{
+    width:34px; height:34px; border-radius:9px; background:var(--brand-050); color:var(--brand);
+    display:grid; place-items:center; font-weight:700;
+  }
+  .feat h3{font-family:'Inter Tight', sans-serif; font-size:20px; letter-spacing:-.02em; margin:0; font-weight:600;}
+  .feat p{font-size:14.5px; color:var(--ink-3); line-height:1.55; margin:0;}
+  .feat .tag{
+    position:absolute; top:18px; right:18px;
+    font-family:'JetBrains Mono', monospace; font-size:10.5px; color:var(--ink-4);
+  }
+  .feat.wide{grid-column: span 2;}
+  .feat.dark{background:var(--ink); color:#fff;}
+  .feat.dark h3{color:#fff}
+  .feat.dark p{color:rgba(255,255,255,.7)}
+  .feat.dark .ic{background:rgba(255,255,255,.08); color:#fff}
+  .feat.dark .tag{color:rgba(255,255,255,.5)}
+
+  /* how it works */
+  .steps{display:grid; grid-template-columns:repeat(3,1fr); gap:24px;}
+  .step{
+    background:#fff; border:1px solid var(--line); border-radius:var(--radius-lg);
+    padding:28px; position:relative; overflow:hidden;
+  }
+  .step .num{
+    font-family:'JetBrains Mono', monospace; font-size:12px; color:var(--ink-4);
+    margin-bottom:18px; letter-spacing:.08em;
+  }
+  .step h3{font-family:'Inter Tight', sans-serif; font-size:26px; letter-spacing:-.03em; margin:0 0 10px; font-weight:700;}
+  .step h3 em{color:var(--brand); font-style:normal;}
+  .step p{font-size:14.5px; color:var(--ink-3); line-height:1.55; margin:0 0 22px;}
+  .step-visual{
+    height:140px; border-top:1px solid var(--line); margin:0 -28px -28px;
+    padding:18px 28px; background:linear-gradient(180deg,#fff,#fbfbf6);
+    display:flex; align-items:center;
+  }
+  .pill{
+    display:inline-flex; align-items:center; gap:8px; padding:5px 10px;
+    border:1px solid var(--line); border-radius:999px; background:#fff;
+    font-size:12px; color:var(--ink-2); font-family:'Inter', sans-serif;
+  }
+  .pill.brand{background:var(--brand-050); color:var(--brand); border-color:transparent;}
+
+  /* USE CASES */
+  .usecases{display:grid; grid-template-columns:repeat(4,1fr); gap:16px;}
+  .uc{
+    background:#fff; border:1px solid var(--line); border-radius:var(--radius-lg);
+    padding:24px 22px; min-height:240px; transition:all .2s ease;
+    display:flex; flex-direction:column; justify-content:space-between;
+    cursor:pointer;
+  }
+  .uc:hover{border-color:var(--ink); transform:translateY(-2px);}
+  .uc .who{font-family:'JetBrains Mono', monospace; font-size:11px; color:var(--ink-4); letter-spacing:.1em; text-transform:uppercase;}
+  .uc h4{font-family:'Inter Tight', sans-serif; font-size:22px; letter-spacing:-.025em; font-weight:600; margin:14px 0 6px;}
+  .uc p{font-size:13.5px; color:var(--ink-3); line-height:1.5; margin:0;}
+  .uc .arrow{margin-top:14px; color:var(--brand); font-size:13px; display:flex; align-items:center; gap:6px;}
+
+  /* CONTROL MODES strip */
+  .modes{
+    display:grid; grid-template-columns:repeat(3,1fr); gap:0;
+    background:var(--ink); color:#fff; border-radius:var(--radius-lg); overflow:hidden;
+    margin-top:40px;
+  }
+  .mode{padding:28px; border-right:1px solid rgba(255,255,255,.08);}
+  .mode:last-child{border-right:none;}
+  .mode .lbl{font-family:'JetBrains Mono', monospace; font-size:11px; color:#7c86a1; letter-spacing:.1em;}
+  .mode h5{font-family:'Inter Tight', sans-serif; font-size:22px; letter-spacing:-.02em; margin:10px 0 6px; font-weight:600;}
+  .mode p{font-size:13.5px; color:rgba(255,255,255,.62); line-height:1.5; margin:0;}
+  .mode .badge{
+    display:inline-block; margin-top:16px; font-size:11px;
+    padding:4px 9px; border-radius:999px; background:var(--brand); color:#fff;
+  }
+
+  /* PRICING */
+  .price-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:18px;}
+  .price{
+    background:#fff; border:1px solid var(--line); border-radius:var(--radius-lg);
+    padding:32px 28px; display:flex; flex-direction:column; gap:20px;
+  }
+  .price.featured{
+    background:var(--ink); color:#fff; border-color:var(--ink);
+    position:relative;
+  }
+  .price .tier{font-family:'JetBrains Mono', monospace; font-size:11px; color:var(--ink-4); letter-spacing:.1em; text-transform:uppercase;}
+  .price.featured .tier{color:#9aa3bf;}
+  .price .amount{font-family:'Inter Tight', sans-serif; font-size:52px; letter-spacing:-.04em; font-weight:700; line-height:1;}
+  .price .amount .per{font-size:14px; color:var(--ink-4); font-weight:500; letter-spacing:0;}
+  .price.featured .amount .per{color:#9aa3bf;}
+  .price ul{list-style:none; padding:0; margin:0; font-size:14px; display:flex; flex-direction:column; gap:10px;}
+  .price li{display:flex; gap:10px; color:var(--ink-2);}
+  .price.featured li{color:rgba(255,255,255,.82);}
+  .price li::before{content:"✓"; color:var(--brand); font-weight:700;}
+  .price.featured li::before{color:#7fa4ff;}
+  .price .ribbon{
+    position:absolute; top:-12px; right:22px;
+    background:var(--brand); color:#fff; padding:5px 11px; border-radius:999px; font-size:11px; font-weight:600;
+  }
+
+  /* TESTIMONIALS */
+  .testi{
+    display:grid; grid-template-columns:1.2fr 1fr 1fr; gap:18px;
+  }
+  .testi .t{
+    background:#fff; border:1px solid var(--line); border-radius:var(--radius-lg);
+    padding:28px; display:flex; flex-direction:column; justify-content:space-between;
+  }
+  .testi .t.big{
+    background:var(--brand); color:#fff; border-color:var(--brand);
+    grid-row:span 2;
+  }
+  .testi .quote{font-family:'Inter Tight', sans-serif; font-size:22px; line-height:1.25; letter-spacing:-.02em; font-weight:500;}
+  .testi .t.big .quote{font-size:30px; letter-spacing:-.025em;}
+  .testi .t.small .quote{font-size:17px; font-weight:500;}
+  .testi .author{display:flex; align-items:center; gap:12px; margin-top:20px;}
+  .testi .author .av{width:38px; height:38px; border-radius:999px; background:#dbe2f3;}
+  .testi .t.big .author .av{background:rgba(255,255,255,.2);}
+  .testi .author .meta{font-size:13px;}
+  .testi .author .meta .nm{font-weight:600;}
+  .testi .author .meta .co{color:var(--ink-4); font-size:12px;}
+  .testi .t.big .author .meta .co{color:rgba(255,255,255,.7);}
+  .stars{color:#f5a623; font-size:13px; letter-spacing:1px;}
+  .stars.w{color:#fff;}
+
+  /* FAQ */
+  .faq{max-width:820px; margin:0 auto;}
+  .faq-item{border-bottom:1px solid var(--line); padding:22px 0; cursor:pointer;}
+  .faq-item summary{
+    list-style:none; display:flex; align-items:center; justify-content:space-between; gap:20px;
+    font-family:'Inter Tight', sans-serif; font-size:20px; font-weight:600; letter-spacing:-.02em;
+  }
+  .faq-item summary::-webkit-details-marker{display:none;}
+  .faq-item .plus{color:var(--ink-4); font-size:22px; transition:transform .2s;}
+  .faq-item[open] .plus{transform:rotate(45deg); color:var(--brand);}
+  .faq-item .ans{font-size:15px; color:var(--ink-3); line-height:1.6; margin-top:12px; padding-right:40px;}
+
+  /* BIG CTA */
+  .bigcta{
+    background:var(--ink); color:#fff; border-radius:28px;
+    padding:80px 56px; position:relative; overflow:hidden;
+  }
+  .bigcta h2{
+    font-family:'Inter Tight', sans-serif; font-size:clamp(40px, 5vw, 72px);
+    line-height:1; letter-spacing:-.04em; font-weight:700; margin:0 0 20px; max-width:700px;
+  }
+  .bigcta h2 em{color:var(--brand); font-style:italic;}
+  .bigcta p{font-size:17px; color:rgba(255,255,255,.65); margin:0 0 32px; max-width:540px;}
+  .bigcta .mark-bg{
+    position:absolute; right:-40px; bottom:-80px; width:420px; height:420px; opacity:.09;
+    pointer-events:none;
+  }
+  .bigcta .meta{
+    display:flex; gap:28px; color:rgba(255,255,255,.55); font-size:13px; margin-top:22px;
+  }
+  .bigcta .meta span b{color:#fff; font-weight:500;}
+
+  /* FOOTER */
+  footer{padding:60px 0 40px; border-top:1px solid var(--line);}
+  .foot-grid{display:grid; grid-template-columns:1.4fr 1fr 1fr 1fr 1fr; gap:40px;}
+  .foot-col h6{font-family:'JetBrains Mono', monospace; font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:var(--ink-4); margin:0 0 14px;}
+  .foot-col ul{list-style:none; padding:0; margin:0; display:flex; flex-direction:column; gap:10px;}
+  .foot-col a{font-size:14px; color:var(--ink-2);}
+  .foot-col a:hover{color:var(--brand)}
+  .foot-brand p{font-size:14px; color:var(--ink-3); margin:12px 0 18px; line-height:1.5; max-width:300px;}
+  .foot-bot{margin-top:50px; padding-top:24px; border-top:1px solid var(--line); display:flex; justify-content:space-between; font-size:12.5px; color:var(--ink-4);}
+
+  /* ===== PROBLEM (Before Kakiyo) ===== */
+  .problem-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:1px; background:var(--line); border:1px solid var(--line); border-radius:var(--radius-lg); overflow:hidden;}
+  .problem-card{background:#fff; padding:26px 24px; min-height:150px; display:flex; flex-direction:column; gap:10px;}
+  .problem-card .pnum{font-family:'JetBrains Mono', monospace; font-size:10.5px; letter-spacing:.1em; color:var(--ink-4);}
+  .problem-card h4{font-family:'Inter Tight', sans-serif; font-size:20px; letter-spacing:-.02em; margin:0; font-weight:600;}
+  .problem-card h4 .arw{color:var(--ink-4); margin:0 8px; font-weight:400;}
+  .problem-card h4 .bad{color:#c43b2f;}
+
+  /* ===== COMPARISON ===== */
+  .cmp-intro{display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin-bottom:32px;}
+  .cmp-col{background:#fff; border:1px solid var(--line); border-radius:var(--radius-lg); padding:24px; display:flex; flex-direction:column; gap:10px; min-height:170px;}
+  .cmp-col.winner{background:var(--ink); color:#fff; border-color:var(--ink);}
+  .cmp-col .cmp-lbl{font-family:'JetBrains Mono', monospace; font-size:11px; letter-spacing:.1em; color:var(--ink-4); text-transform:uppercase;}
+  .cmp-col.winner .cmp-lbl{color:#7fa4ff;}
+  .cmp-col h4{font-family:'Inter Tight', sans-serif; font-size:22px; letter-spacing:-.025em; margin:0; font-weight:600;}
+  .cmp-col p{margin:0; font-size:14px; color:var(--ink-3); line-height:1.5;}
+  .cmp-col.winner p{color:rgba(255,255,255,.75);}
+  .cmp-col .verdict{margin-top:auto; font-family:'JetBrains Mono', monospace; font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--ink-4);}
+
+  .cmp-table{border:1px solid var(--line); border-radius:var(--radius-lg); overflow:hidden; background:#fff;}
+  .cmp-table table{width:100%; border-collapse:collapse; font-size:14px;}
+  .cmp-table th, .cmp-table td{padding:13px 18px; text-align:left; border-bottom:1px solid var(--line);}
+  .cmp-table th{background:#fafaf7; font-family:'JetBrains Mono', monospace; font-size:11px; font-weight:500; letter-spacing:.08em; text-transform:uppercase; color:var(--ink-3);}
+  .cmp-table th.k-col{color:var(--brand); background:#eef3ff;}
+  .cmp-table td.feat-label{font-weight:500; color:var(--ink);}
+  .cmp-table td.center{text-align:center; width:120px;}
+  .cmp-table tr:last-child td{border-bottom:none;}
+  .cmp-table .yes{color:var(--brand); font-weight:700;}
+  .cmp-table .no{color:#c43b2f; opacity:.55;}
+  .cmp-table .part{color:var(--ink-4); font-size:12px; font-style:italic;}
+  .cmp-table td.k-cell{background:#f5f8ff;}
+
+  /* ===== SAFETY ===== */
+  .safety-grid{display:grid; grid-template-columns:1.15fr 1fr; gap:24px;}
+  .safety-list{background:#fff; border:1px solid var(--line); border-radius:var(--radius-lg); padding:32px;}
+  .safety-list h4{font-family:'Inter Tight', sans-serif; font-size:22px; letter-spacing:-.02em; margin:0 0 20px; font-weight:600;}
+  .safety-list ul{list-style:none; padding:0; margin:0; display:flex; flex-direction:column; gap:14px;}
+  .safety-list li{display:flex; gap:12px; font-size:14.5px; color:var(--ink-2); line-height:1.45;}
+  .safety-list li::before{content:"✓"; color:var(--brand); font-weight:700; flex-shrink:0;}
+  .safety-table{background:var(--ink); color:#fff; border-radius:var(--radius-lg); padding:28px;}
+  .safety-table h4{font-family:'Inter Tight', sans-serif; font-size:20px; letter-spacing:-.02em; margin:0 0 18px; font-weight:600;}
+  .safety-row{display:grid; grid-template-columns:1fr 1fr; gap:14px; padding:12px 0; border-bottom:1px solid rgba(255,255,255,.08); font-size:13px; line-height:1.4;}
+  .safety-row:last-child{border-bottom:none;}
+  .safety-row .bad{color:#ff9a8d; opacity:.75;}
+  .safety-row .good{color:#fff;}
+
+  /* ===== PERSONA expanded ===== */
+  .persona{
+    display:grid; grid-template-columns:1fr 1.3fr; gap:32px;
+    background:#fff; border:1px solid var(--line); border-radius:var(--radius-lg);
+    padding:32px; margin-bottom:16px;
+  }
+  .persona .lead{display:flex; flex-direction:column; gap:14px;}
+  .persona .emoji{font-size:30px; line-height:1;}
+  .persona h3{font-family:'Inter Tight', sans-serif; font-size:28px; letter-spacing:-.03em; margin:0; font-weight:700;}
+  .persona h3 em{color:var(--brand); font-style:italic; font-family:'Inter Tight', serif;}
+  .persona .pitch{font-size:15px; color:var(--ink-2); line-height:1.5; margin:0;}
+  .persona .metrics{display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin-top:12px;}
+  .persona .metric{padding:12px 0; border-top:1px solid var(--line);}
+  .persona .metric .v{font-family:'Inter Tight', sans-serif; font-size:22px; font-weight:700; letter-spacing:-.03em; line-height:1;}
+  .persona .metric .v em{color:var(--brand); font-style:italic; font-family:'Inter Tight', serif;}
+  .persona .metric .l{font-family:'JetBrains Mono', monospace; font-size:10.5px; letter-spacing:.08em; color:var(--ink-4); text-transform:uppercase; margin-top:4px;}
+  .persona .features ul{list-style:none; padding:0; margin:0; display:flex; flex-direction:column; gap:10px;}
+  .persona .features li{font-size:14px; color:var(--ink-2); line-height:1.45; display:flex; gap:10px;}
+  .persona .features li::before{content:"→"; color:var(--brand); font-weight:600; flex-shrink:0;}
+  .persona .features h5{font-family:'JetBrains Mono', monospace; font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:var(--ink-4); margin:0 0 12px;}
+
+  /* ======= HERO B — SaaS professional (DEFAULT) ======= */
+  .hero-b{display:none; position:relative; padding:48px 0 96px; overflow:hidden;}
+  .hero-b .container{position:relative; z-index:1;}
+
+  /* Trustpilot-style review badge */
+  .hb-trust{
+    display:flex; justify-content:center; align-items:center; gap:18px;
+    margin-bottom:26px; flex-wrap:wrap;
+  }
+  .hb-trust .tp{
+    display:inline-flex; align-items:center; gap:8px;
+    font-family:'Inter', sans-serif; font-size:13px; color:var(--ink);
+  }
+  .hb-trust .tp .label{font-weight:700; text-decoration:underline; text-underline-offset:2px;}
+  .hb-trust .tp .boxes{display:inline-flex; gap:2px;}
+  .hb-trust .tp .boxes i{
+    width:19px; height:19px; display:inline-flex; align-items:center; justify-content:center;
+    background:#00b67a; color:#fff; font-style:normal; font-size:13px; line-height:1;
+  }
+  .hb-trust .tp .boxes i.half{
+    background:linear-gradient(90deg, #00b67a 50%, #dcdce6 50%);
+  }
+  .hb-trust .tp .tp-mark{font-family:'Inter', sans-serif; font-weight:700; font-size:13px; color:var(--ink); display:inline-flex; align-items:center; gap:4px;}
+  .hb-trust .tp .tp-mark::before{content:"★"; color:#00b67a; font-size:15px;}
+  .hb-trust .sep{width:1px; height:20px; background:var(--line);}
+  .hb-trust .g{
+    display:inline-flex; align-items:center; gap:6px;
+    font-family:'Inter', sans-serif; font-size:13px; color:var(--ink);
+  }
+  .hb-trust .g .gm{
+    width:18px; height:18px; border-radius:999px; border:2px solid #ea4335;
+    display:inline-flex; align-items:center; justify-content:center;
+    font-weight:700; font-size:11px; color:#ea4335; font-family:'Inter', sans-serif;
+  }
+  .hb-trust .g .gs{color:#f5a623; letter-spacing:1px;}
+
+  .hero-b .centered{text-align:center; max-width:960px; margin:0 auto;}
+  .hero-b h1.hb-head{
+    font-family:'Inter Tight', sans-serif; font-weight:700;
+    font-size:clamp(44px, 6.4vw, 84px);
+    line-height:1.02; letter-spacing:-.035em;
+    color:var(--ink); margin:0 0 22px;
+    text-wrap:balance;
+  }
+  .hero-b h1.hb-head .li{color:var(--brand);}
+  .hero-b .hb-sub{
+    font-size:17px; line-height:1.55; color:var(--ink-2);
+    margin:0 auto 34px; max-width:560px;
+    text-wrap:balance;
+  }
+  .hero-b .hb-cta{display:flex; justify-content:center; gap:10px; flex-wrap:wrap;}
+
+  /* Black pill CTA with lightning pill */
+  .btn-pill-dark{
+    display:inline-flex; align-items:center; gap:10px;
+    height:56px; padding:0 22px 0 6px;
+    background:var(--ink); color:#fff; border-radius:999px;
+    font-family:'Inter', sans-serif; font-weight:600; font-size:13px; letter-spacing:.08em;
+    text-transform:uppercase; text-decoration:none;
+    border:1px solid var(--ink); transition:transform .18s ease, box-shadow .18s ease;
+    box-shadow: 0 1px 0 rgba(255,255,255,.08) inset, 0 10px 24px -14px rgba(10,10,12,.45);
+  }
+  .btn-pill-dark:hover{transform:translateY(-1px); box-shadow:0 14px 30px -16px rgba(10,10,12,.55);}
+  .btn-pill-dark .icon{
+    width:44px; height:44px; border-radius:999px;
+    background:var(--brand); color:#fff;
+    display:inline-flex; align-items:center; justify-content:center;
+    flex-shrink:0;
+  }
+  .btn-pill-dark .icon svg{width:18px; height:18px;}
+  .btn-pill-light{
+    display:inline-flex; align-items:center; gap:10px;
+    height:56px; padding:0 26px;
+    background:#fff; color:var(--ink);
+    border:1px solid var(--line); border-radius:999px;
+    font-family:'Inter', sans-serif; font-weight:600; font-size:13px; letter-spacing:.08em;
+    text-transform:uppercase; text-decoration:none;
+    transition:transform .18s ease, background .18s ease;
+  }
+  .btn-pill-light:hover{background:#fbfaf7; transform:translateY(-1px);}
+
+  /* Video frame below hero */
+  .hb-video-wrap{
+    margin:72px auto 0; max-width:1120px;
+    position:relative;
+  }
+  .hb-video-wrap::before{
+    content:""; position:absolute; inset:-60px -120px auto -120px; height:220px;
+    background: radial-gradient(60% 100% at 50% 0%, rgba(47,99,235,.10), transparent 70%);
+    pointer-events:none; z-index:0;
+  }
+  .hb-video{
+    position:relative; z-index:1;
+    background:#0a0a0b; border-radius:20px; overflow:hidden;
+    box-shadow:
+      0 1px 0 rgba(255,255,255,.06) inset,
+      0 30px 60px -30px rgba(10,10,12,.35),
+      0 10px 20px -14px rgba(10,10,12,.2);
+    border:8px solid #fff;
+  }
+  .hb-video video{
+    display:block; width:100%; height:auto; aspect-ratio:16/9; background:#0a0a0b; object-fit:cover;
+  }
+  .hb-unmute{
+    position:absolute; top:22px; left:50%; transform:translateX(-50%);
+    display:inline-flex; align-items:center; gap:8px;
+    background:rgba(10,10,12,.72); color:#fff; backdrop-filter:blur(8px);
+    border:1px solid rgba(255,255,255,.14); border-radius:999px;
+    padding:9px 18px;
+    font-family:'Inter', sans-serif; font-weight:600; font-size:11.5px; letter-spacing:.14em; text-transform:uppercase;
+    cursor:pointer; transition:background .2s ease;
+    z-index:2;
+  }
+  .hb-unmute:hover{background:rgba(10,10,12,.88);}
+  .hb-unmute svg{width:14px; height:14px;}
+
+  /* Ambient dot grid backdrop */
+  .hero-b .dotgrid{
+    position:absolute; inset:0; pointer-events:none; z-index:0;
+    background-image: radial-gradient(rgba(10,10,12,.055) 1px, transparent 1px);
+    background-size: 22px 22px;
+    mask-image: radial-gradient(ellipse 70% 50% at 50% 30%, rgba(0,0,0,.8), transparent 75%);
+    -webkit-mask-image: radial-gradient(ellipse 70% 50% at 50% 30%, rgba(0,0,0,.8), transparent 75%);
+  }
+
+  /* Secret asterisk watermark */
+  .hero-b .watermark{
+    position:absolute; left:-80px; bottom:-120px;
+    width:460px; height:460px; opacity:.055;
+    pointer-events:none;
+    transition:transform .2s linear;
+  }
+
+  /* Hero B is the only hero */
+  .hero-b{display:block;}
+
+  /* TWEAKS panel */
+  .tweaks{
+    position:fixed; right:22px; bottom:22px; z-index:80;
+    background:#fff; border:1px solid var(--line-2); border-radius:14px;
+    box-shadow:0 20px 40px -20px rgba(10,10,11,.35);
+    width:280px; padding:16px; display:none;
+    font-family:'Inter', sans-serif;
+  }
+  .tweaks.open{display:block;}
+  .tweaks h6{font-family:'JetBrains Mono', monospace; font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:var(--ink-4); margin:0 0 12px;}
+  .tweak-row{display:flex; flex-direction:column; gap:8px; margin-bottom:14px;}
+  .tweak-row .lbl{font-size:12px; color:var(--ink-2); font-weight:500;}
+  .tweak-seg{display:flex; background:var(--panel); border-radius:9px; padding:3px;}
+  .tweak-seg button{
+    flex:1; background:transparent; border:none; padding:8px; font-size:12.5px; color:var(--ink-3);
+    border-radius:7px; cursor:pointer; font-weight:500;
+  }
+  .tweak-seg button.active{background:#fff; color:var(--ink); box-shadow:0 1px 2px rgba(0,0,0,.06);}
+  .tweak-color{display:flex; gap:8px;}
+  .tweak-color button{
+    width:28px; height:28px; border-radius:8px; border:2px solid transparent; cursor:pointer;
+  }
+  .tweak-color button.active{border-color:var(--ink);}
+
+  /* Responsive */
+  @media (max-width: 960px){
+    .hero-inner{grid-template-columns:1fr; padding:56px 0;}
+    .feat-grid, .steps, .usecases, .price-grid, .testi, .foot-grid{grid-template-columns:1fr; gap:16px;}
+    .feat.wide{grid-column:auto;}
+    .modes{grid-template-columns:1fr;}
+    .nav-links{display:none;}
+    .bigcta{padding:56px 28px;}
+    .hero-b{padding:32px 0 72px;}
+    .hb-video-wrap{margin-top:48px;}
+    .hb-video{border-width:5px; border-radius:14px;}
+    .btn-pill-dark, .btn-pill-light{height:52px;}
+    .btn-pill-dark{padding-right:18px;}
+    .btn-pill-dark .icon{width:40px; height:40px;}
+    .problem-grid, .cmp-intro, .safety-grid{grid-template-columns:1fr;}
+    .cmp-table{overflow-x:auto;}
+    .cmp-table table{min-width:640px;}
+    .persona{grid-template-columns:1fr;}
+  }
+</style>
+</head>
+<body data-screen-label="Kakiyo Landing">
+
+<!-- ========= NAV ========= -->
+<nav class="nav">
+  <div class="container nav-inner">
+    <a class="brand" href="#">
+      <img src="assets/kakiyo-mark.png" alt="Kakiyo">
+      Kakiyo
+    </a>
+    <div class="nav-links">
+      <a href="#features">Product</a>
+      <a href="#how">How it works</a>
+      <a href="#usecases">Use cases</a>
+      <a href="Kakiyo Pricing.html">Pricing</a>
+      <a href="#faq">FAQ</a>
+    </div>
+    <div class="nav-cta">
+      <a href="#" class="btn" style="border:none">Sign in</a>
+      <a href="#cta" class="btn btn-primary">Start free trial →</a>
+    </div>
+  </div>
+</nav>
+
+<!-- ========= HERO B — SaaS professional (DEFAULT) ========= -->
+<header class="hero-b" id="hero-b" data-screen-label="Hero SaaS">
+  <div class="dotgrid" aria-hidden="true"></div>
+  <div class="container">
+    <div class="centered">
+
+      <!-- Trustpilot + Google review badge row -->
+      <div class="hb-trust">
+        <div class="tp">
+          <span class="label">Excellent</span>
+          <span class="boxes">
+            <i>★</i><i>★</i><i>★</i><i>★</i><i class="half">★</i>
+          </span>
+          <span class="tp-mark">Trustpilot</span>
+        </div>
+        <div class="sep" aria-hidden="true"></div>
+        <div class="g">
+          <span class="gm">G</span>
+          <span class="gs">★★★★★</span>
+        </div>
+      </div>
+
+      <h1 class="hb-head">Personalized <span class="li">LinkedIn</span><br>Conversations at Scale</h1>
+
+      <p class="hb-sub">Every message is unique. Kakiyo handles replies, objections, qualification, and meeting booking — so you focus on closing.</p>
+
+      <div class="hb-cta">
+        <a href="#cta" class="btn-pill-dark">
+          <span class="icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z" fill="currentColor"/>
+            </svg>
+          </span>
+          <span>Start 14 days free trial</span>
+        </a>
+        <a href="Kakiyo Pricing.html" class="btn-pill-light">See pricing</a>
+      </div>
+
+      <!-- Product video frame -->
+      <div class="hb-video-wrap">
+        <div class="hb-video">
+          <button class="hb-unmute" id="hbUnmute" type="button" aria-label="Toggle audio">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" stroke="none"></polygon><line x1="23" y1="9" x2="17" y2="15"></line><line x1="17" y1="9" x2="23" y2="15"></line></svg>
+            <span id="hbUnmuteLabel">Unmute</span>
+          </button>
+          <video
+            id="hbVideo"
+            src="https://public-kakiyo.b-cdn.net/website_video.mp4"
+            autoplay muted loop playsinline
+            preload="metadata"
+            poster=""
+          ></video>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</header>
+
+<!-- ========= LOGOS ========= -->
+<section class="logos" style="padding:36px 0 44px">
+  <div class="container">
+    <div class="logos-label">Trusted by operators at</div>
+    <div class="marquee">
+      <div class="marquee-track" id="logoTrack">
+        <!-- duplicated in JS -->
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ========= PROBLEM ========= -->
+<section id="problem">
+  <div class="container">
+    <div class="section-head">
+      <span class="section-kicker">[01] The tradeoff</span>
+      <h2 class="section-title">Before Kakiyo, <em>you had to choose.</em></h2>
+      <p class="section-sub">Manual outreach gave you credibility without scale. Automation gave you scale without credibility. Every LinkedIn team has lived this tradeoff.</p>
+    </div>
+    <div class="problem-grid">
+      <div class="problem-card"><div class="pnum">P.01</div><h4>Manual outreach <span class="arw">→</span> <span class="bad">Doesn't scale</span></h4></div>
+      <div class="problem-card"><div class="pnum">P.02</div><h4>Sequence tools <span class="arw">→</span> <span class="bad">Sound robotic</span></h4></div>
+      <div class="problem-card"><div class="pnum">P.03</div><h4>No conversation <span class="arw">→</span> <span class="bad">Stops at message one</span></h4></div>
+      <div class="problem-card"><div class="pnum">P.04</div><h4>No context <span class="arw">→</span> <span class="bad">Every touch feels cold</span></h4></div>
+      <div class="problem-card"><div class="pnum">P.05</div><h4>No qualification <span class="arw">→</span> <span class="bad">Wasted cycles</span></h4></div>
+      <div class="problem-card"><div class="pnum">P.06</div><h4>Chrome extensions <span class="arw">→</span> <span class="bad">Accounts get banned</span></h4></div>
+    </div>
+  </div>
+</section>
+
+<!-- ========= COMPARISON ========= -->
+<section id="compare" style="background:var(--panel); padding:110px 0;">
+  <div class="container">
+    <div class="section-head">
+      <span class="section-kicker">[02] The comparison</span>
+      <h2 class="section-title">Three approaches to LinkedIn outreach. <em>One winner.</em></h2>
+    </div>
+
+    <div class="cmp-intro">
+      <div class="cmp-col">
+        <div class="cmp-lbl">Option A</div>
+        <h4>Manual prospecting</h4>
+        <p>Hand-written, high quality. Until you run out of hours.</p>
+        <div class="verdict">Quality ✓ · Scale ✗</div>
+      </div>
+      <div class="cmp-col">
+        <div class="cmp-lbl">Option B</div>
+        <h4>Sequence automation</h4>
+        <p>Scales nicely. Reads exactly like every other tool on the market.</p>
+        <div class="verdict">Scale ✓ · Quality ✗</div>
+      </div>
+      <div class="cmp-col winner">
+        <div class="cmp-lbl">Option C</div>
+        <h4>Kakiyo</h4>
+        <p>Unique messages, live replies, real qualification. Both boxes ticked.</p>
+        <div class="verdict" style="color:#7fa4ff;">Quality ✓ · Scale ✓</div>
+      </div>
+    </div>
+
+    <div class="cmp-table">
+      <table>
+        <thead>
+          <tr>
+            <th>Feature</th>
+            <th class="center k-col">Kakiyo</th>
+            <th class="center">Sequences</th>
+            <th class="center">Manual</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td class="feat-label">Every message unique and personalized</td><td class="center k-cell yes">✓</td><td class="center no">✗</td><td class="center yes">✓</td></tr>
+          <tr><td class="feat-label">Handles replies, objections, and questions</td><td class="center k-cell yes">✓</td><td class="center no">✗</td><td class="center yes">✓</td></tr>
+          <tr><td class="feat-label">Qualifies prospects during the conversation</td><td class="center k-cell yes">✓</td><td class="center no">✗</td><td class="center yes">✓</td></tr>
+          <tr><td class="feat-label">Books meetings autonomously</td><td class="center k-cell yes">✓</td><td class="center no">✗</td><td class="center part">partial</td></tr>
+          <tr><td class="feat-label">Scales to hundreds of conversations</td><td class="center k-cell yes">✓</td><td class="center yes">✓</td><td class="center no">✗</td></tr>
+          <tr><td class="feat-label">No pre-written templates needed</td><td class="center k-cell yes">✓</td><td class="center no">✗</td><td class="center yes">✓</td></tr>
+          <tr><td class="feat-label">Account-safe, no Chrome extension</td><td class="center k-cell yes">✓</td><td class="center no">✗</td><td class="center yes">✓</td></tr>
+          <tr><td class="feat-label">Human-like timing and behavior</td><td class="center k-cell yes">✓</td><td class="center part">partial</td><td class="center yes">✓</td></tr>
+          <tr><td class="feat-label">Takes less than 1 hour per day</td><td class="center k-cell yes">✓</td><td class="center yes">✓</td><td class="center no">✗</td></tr>
+          <tr><td class="feat-label">Adapts to conversation context in real-time</td><td class="center k-cell yes">✓</td><td class="center no">✗</td><td class="center yes">✓</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ========= FEATURES (4 pillars) ========= -->
+<section id="features">
+  <div class="container">
+    <div class="section-head">
+      <span class="section-kicker">[03] Now you don't</span>
+      <h2 class="section-title">Four things Kakiyo does <em>that no sequence tool can.</em></h2>
+      <p class="section-sub">Same engine behind every feature: an autonomous LinkedIn agent that holds real conversations, qualifies live, and books meetings on your calendar.</p>
+    </div>
+
+    <div class="feat-grid">
+      <div class="feat wide">
+        <span class="tag">F.01 / CONVERSATION ENGINE</span>
+        <div class="ic">✺</div>
+        <h3>Real conversations, not sequences.</h3>
+        <p>Every message is generated from scratch — no templates, no variables stapled onto a pattern. Kakiyo handles replies, objections, and qualification in real-time, the way a good SDR would.</p>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:6px;">
+          <span class="pill">Per-prospect generation</span>
+          <span class="pill">Two-way replies</span>
+          <span class="pill">Live qualification</span>
+        </div>
+      </div>
+
+      <div class="feat dark">
+        <span class="tag">F.02</span>
+        <div class="ic">⊞</div>
+        <h3>Pipeline on autopilot.</h3>
+        <p>First touch all the way to booked meeting. Kakiyo qualifies against your criteria and drops confirmed meetings straight onto your calendar.</p>
+      </div>
+
+      <div class="feat">
+        <span class="tag">F.03</span>
+        <div class="ic">◎</div>
+        <h3>Your voice, your control.</h3>
+        <p>Your offer, tone, and playbook. Autopilot, Copilot, or Manual — pick per campaign with full visibility either way.</p>
+      </div>
+
+      <div class="feat">
+        <span class="tag">F.04</span>
+        <div class="ic">↗</div>
+        <h3>Account safe, always.</h3>
+        <p>Cloud-based sessions. Local IP from your city. Human-like timing. No Chrome extension. No bans.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ========= SAFETY DEEP-DIVE ========= -->
+<section id="safety" style="background:var(--panel); padding:110px 0;">
+  <div class="container">
+    <div class="section-head">
+      <span class="section-kicker">[04] Account safety</span>
+      <h2 class="section-title">Your LinkedIn account <em>stays safe</em> with Kakiyo.</h2>
+      <p class="section-sub">Most automation tools get accounts flagged the same way: Chrome extensions, identical messages, robotic timing, data-center IPs. Kakiyo is engineered around each failure mode.</p>
+    </div>
+
+    <div class="safety-grid">
+      <div class="safety-list">
+        <h4>How Kakiyo protects your account</h4>
+        <ul>
+          <li>Keyboard and mouse simulation — no API injection</li>
+          <li>Cloud-based sessions — no Chrome extension installed</li>
+          <li>Local IP from your city — no VPN flags</li>
+          <li>Natural 2–15 minute reply delays</li>
+          <li>Every message unique — no template signatures</li>
+          <li>LinkedIn daily limits respected automatically</li>
+          <li>AI pre-qualifies prospects before sending invites</li>
+        </ul>
+      </div>
+      <div class="safety-table">
+        <h4 style="color:#fff;">Traditional automation ↔ Kakiyo</h4>
+        <div class="safety-row"><div class="bad">Chrome extensions inject code into LinkedIn</div><div class="good">Cloud-based browser, no extensions</div></div>
+        <div class="safety-row"><div class="bad">Identical messages sent to hundreds</div><div class="good">Every message generated uniquely</div></div>
+        <div class="safety-row"><div class="bad">Instant replies that feel robotic</div><div class="good">2–15 min natural reply delays</div></div>
+        <div class="safety-row"><div class="bad">Exceeds LinkedIn daily limits</div><div class="good">Automatic limit management</div></div>
+        <div class="safety-row"><div class="bad">Data-center IP addresses</div><div class="good">Local IP from your city</div></div>
+        <div class="safety-row"><div class="bad">Connects with anyone regardless of fit</div><div class="good">AI pre-qualifies before inviting</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ========= HOW IT WORKS ========= -->
+<section id="how" class="hairline-b" style="background:var(--panel); padding:110px 0;">
+  <div class="container">
+    <div class="section-head">
+      <span class="section-kicker">[05] How it works</span>
+      <h2 class="section-title">Three steps to a <em>full pipeline.</em></h2>
+      <p class="section-sub">Define → Design → Deploy. Teach the agent your voice, pressure-test it on a handful of prospects, then let it run in the background.</p>
+    </div>
+
+    <div class="steps">
+      <div class="step">
+        <div class="num">— STEP 01 / DEFINE</div>
+        <h3>Teach it your <em>offer</em>.</h3>
+        <p>Paste your pitch, drop your ICP, describe your voice. The agent builds a playbook — what to say, what to avoid, what a good lead looks like.</p>
+        <div class="step-visual" style="display:flex; gap:8px; flex-wrap:wrap;">
+          <span class="pill brand">+ ICP: SaaS / 50–500 HC</span>
+          <span class="pill">Voice: dry, direct</span>
+          <span class="pill">No: pushy close</span>
+          <span class="pill">Value: onboarding time</span>
+        </div>
+      </div>
+      <div class="step">
+        <div class="num">— STEP 02 / DESIGN</div>
+        <h3>Pressure-test the <em>agent</em>.</h3>
+        <p>Run it against 20 profiles. Read the drafts side-by-side with you, tweak what doesn't sound right, then approve the playbook.</p>
+        <div class="step-visual" style="flex-direction:column; align-items:stretch; gap:6px; justify-content:center;">
+          <div style="height:8px; border-radius:4px; background:#e5e6e0; overflow:hidden;"><div style="height:100%; width:72%; background:var(--brand);"></div></div>
+          <div style="display:flex; justify-content:space-between; font-size:11px; color:var(--ink-4); font-family:'JetBrains Mono', monospace;">
+            <span>18 / 20 drafts approved</span><span>72% match</span>
+          </div>
+          <div style="display:flex; gap:8px; margin-top:6px;">
+            <span class="pill">✓ Approve all</span>
+            <span class="pill">✎ Edit draft</span>
+          </div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="num">— STEP 03 / DEPLOY</div>
+        <h3>Let it <em>run</em>.</h3>
+        <p>The agent prospects, messages, replies, qualifies, and books — on autopilot. You watch the inbox fill with real conversations. And real meetings.</p>
+        <div class="step-visual" style="justify-content:space-between;">
+          <div>
+            <div style="font-family:'Inter Tight'; font-size:32px; font-weight:700; letter-spacing:-.03em; line-height:1;">+41</div>
+            <div style="font-size:11px; color:var(--ink-4); font-family:'JetBrains Mono', monospace;">meetings / mo</div>
+          </div>
+          <div>
+            <div style="font-family:'Inter Tight'; font-size:32px; font-weight:700; letter-spacing:-.03em; color:var(--brand); line-height:1;">23%</div>
+            <div style="font-size:11px; color:var(--ink-4); font-family:'JetBrains Mono', monospace;">reply rate</div>
+          </div>
+          <div>
+            <div style="font-family:'Inter Tight'; font-size:32px; font-weight:700; letter-spacing:-.03em; line-height:1;">0</div>
+            <div style="font-size:11px; color:var(--ink-4); font-family:'JetBrains Mono', monospace;">bans · ever</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Control modes -->
+    <div class="modes">
+      <div class="mode">
+        <div class="lbl">MODE 01</div>
+        <h5>Autopilot</h5>
+        <p>The agent sends, replies, and books without you in the loop. Open the dashboard, see what happened.</p>
+        <span class="badge">Most popular</span>
+      </div>
+      <div class="mode">
+        <div class="lbl">MODE 02</div>
+        <h5>Copilot</h5>
+        <p>Review every draft before it leaves. Approve, edit, or rewrite — the agent learns from each change.</p>
+      </div>
+      <div class="mode">
+        <div class="lbl">MODE 03</div>
+        <h5>Manual</h5>
+        <p>Use Kakiyo as a writing partner — it drafts, you send. For the hands-on, high-stakes campaign.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ========= PERSONAS / USE CASES ========= -->
+<section id="usecases">
+  <div class="container">
+    <div class="section-head">
+      <span class="section-kicker">[06] Who it's for</span>
+      <h2 class="section-title">Four teams. <em>One agent.</em></h2>
+      <p class="section-sub">Same engine, tuned for how your team actually runs outbound.</p>
+    </div>
+
+    <div class="persona">
+      <div class="lead">
+        <div class="emoji">◈</div>
+        <h3>Founders — <em>pipeline without the SDR hire.</em></h3>
+        <p class="pitch">You're building the product. You shouldn't be writing connection requests at midnight. Kakiyo runs outbound in the background while you ship, so pipeline shows up on your calendar — not on your to-do list.</p>
+        <div class="metrics">
+          <div class="metric"><div class="v"><em>0</em></div><div class="l">SDRs hired</div></div>
+          <div class="metric"><div class="v">&lt;<em>1h</em></div><div class="l">Per day to run it</div></div>
+          <div class="metric"><div class="v"><em>24/7</em></div><div class="l">Conversations live</div></div>
+        </div>
+      </div>
+      <div class="features">
+        <h5>What you get</h5>
+        <ul>
+          <li>Booked meetings delivered straight to your calendar — no manual chasing</li>
+          <li>Founder-voice tuning so messages read like you, not like a tool</li>
+          <li>Qualifies fit before burning an invite, so you're not spamming your network</li>
+          <li>Runs on your LinkedIn — you keep every relationship it builds</li>
+          <li>Launch in hours, not weeks. No SDR comp plan, no ramp</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="persona">
+      <div class="lead">
+        <div class="emoji">◉</div>
+        <h3>Agencies — <em>every client, one operator.</em></h3>
+        <p class="pitch">Run LinkedIn outbound for ten clients without hiring ten SDRs. Multi-account, multi-playbook, white-label reporting. The kind of agency tool your clients feel, but never see.</p>
+        <div class="metrics">
+          <div class="metric"><div class="v"><em>10+</em></div><div class="l">Client accounts</div></div>
+          <div class="metric"><div class="v"><em>W/L</em></div><div class="l">White-label ready</div></div>
+          <div class="metric"><div class="v"><em>1</em></div><div class="l">Operator to run it</div></div>
+        </div>
+      </div>
+      <div class="features">
+        <h5>What you get</h5>
+        <ul>
+          <li>Dedicated playbook per client — different offer, different voice, different ICP</li>
+          <li>White-label dashboards your clients can log into</li>
+          <li>One console to manage every client campaign at once</li>
+          <li>Agency pricing that scales with seats, not meetings</li>
+          <li>Onboard a new client in a day, not a quarter</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="persona">
+      <div class="lead">
+        <div class="emoji">◐</div>
+        <h3>Recruiters — <em>sourcing that talks back.</em></h3>
+        <p class="pitch">Engage candidates and run client development with the same agent. Kakiyo qualifies both sides of the market before a single screen call — and keeps cold candidates warm over months, not messages.</p>
+        <div class="metrics">
+          <div class="metric"><div class="v"><em>2x</em></div><div class="l">Source & BD at once</div></div>
+          <div class="metric"><div class="v"><em>100s</em></div><div class="l">Candidates nurtured</div></div>
+          <div class="metric"><div class="v"><em>Live</em></div><div class="l">Reply handling</div></div>
+        </div>
+      </div>
+      <div class="features">
+        <h5>What you get</h5>
+        <ul>
+          <li>Candidate sourcing with real two-way conversations, not "interested?" blasts</li>
+          <li>Client development flows running in parallel on the same account</li>
+          <li>Qualification against role criteria before you ever pick up the phone</li>
+          <li>Nurture cadences that keep passive candidates warm over months</li>
+          <li>Full transcript history, exportable for placements and compliance</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="persona">
+      <div class="lead">
+        <div class="emoji">◆</div>
+        <h3>Sales teams — <em>governed outbound, at scale.</em></h3>
+        <p class="pitch">Centralized playbooks, seat-level permissions, audit trails on every message sent. The outbound motion your RevOps lead will actually sign off on — and your AEs will actually use.</p>
+        <div class="metrics">
+          <div class="metric"><div class="v"><em>Audit</em></div><div class="l">Every message logged</div></div>
+          <div class="metric"><div class="v"><em>CRM</em></div><div class="l">Salesforce + HubSpot</div></div>
+          <div class="metric"><div class="v"><em>SSO</em></div><div class="l">Enterprise-ready</div></div>
+        </div>
+      </div>
+      <div class="features">
+        <h5>What you get</h5>
+        <ul>
+          <li>Centralized playbook library so every rep speaks on-brand</li>
+          <li>Seat-level permissions, role controls, and team analytics</li>
+          <li>Audit trail of every generated message, reply, and booked meeting</li>
+          <li>Two-way CRM sync — leads, activity, and meetings hit your pipeline</li>
+          <li>SSO, SOC-compliant data handling, and enterprise billing</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ========= TESTIMONIALS ========= -->
+<section style="background:var(--panel); padding:110px 0;">
+  <div class="container">
+    <div class="section-head">
+      <span class="section-kicker">[07] What operators say</span>
+      <h2 class="section-title">Not robotic. Not a template. <em>Just real.</em></h2>
+    </div>
+
+    <div class="testi">
+      <div class="t big">
+        <div>
+          <div class="stars w">★★★★★</div>
+          <div class="quote" style="margin-top:14px;">"The prospects genuinely can't tell. We had one reply asking where my agent went to school. I didn't have the heart to tell them."</div>
+        </div>
+        <div class="author">
+          <div class="av"></div>
+          <div class="meta">
+            <div class="nm">Ana Castellano</div>
+            <div class="co">Head of Growth · Fernside</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="t small">
+        <div>
+          <div class="stars">★★★★★</div>
+          <div class="quote" style="margin-top:10px;">"We replaced two SDRs and a sequence tool. Cheaper and twice as many meetings."</div>
+        </div>
+        <div class="author">
+          <div class="av"></div>
+          <div class="meta">
+            <div class="nm">Marco Duarte</div>
+            <div class="co">VP Sales · Relay.io</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="t small">
+        <div>
+          <div class="stars">★★★★★</div>
+          <div class="quote" style="margin-top:10px;">"It handled an objection at 11pm and booked the meeting. I found out at breakfast."</div>
+        </div>
+        <div class="author">
+          <div class="av"></div>
+          <div class="meta">
+            <div class="nm">Lena Okafor</div>
+            <div class="co">Founder · Gridside</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="t small">
+        <div>
+          <div class="stars">★★★★★</div>
+          <div class="quote" style="margin-top:10px;">"Zero bans across 14 accounts over 9 months. That alone pays for itself."</div>
+        </div>
+        <div class="author">
+          <div class="av"></div>
+          <div class="meta">
+            <div class="nm">Tomás Ribeiro</div>
+            <div class="co">Owner · Outbound Studio</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="t small">
+        <div>
+          <div class="stars">★★★★★</div>
+          <div class="quote" style="margin-top:10px;">"Ilan and Liam ship faster than any tool I've ever paid for."</div>
+        </div>
+        <div class="author">
+          <div class="av"></div>
+          <div class="meta">
+            <div class="nm">Sasha Wren</div>
+            <div class="co">CRO · Northbeam Partners</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ========= PRICING ========= -->
+<!-- ========= FAQ ========= -->
+<section id="faq" style="background:var(--panel); padding:110px 0;">
+  <div class="container">
+    <div class="section-head">
+      <span class="section-kicker">[09] Questions, answered</span>
+      <h2 class="section-title">The things everyone asks.</h2>
+    </div>
+    <div class="faq">
+      <details class="faq-item" open>
+        <summary>Is this going to get my LinkedIn banned? <span class="plus">+</span></summary>
+        <div class="ans">That's the first question every serious buyer asks, and it's the one we engineered hardest around. Kakiyo doesn't use browser extensions — those are what LinkedIn detects. We run cloud browser sessions with mouse and keyboard simulation, on a residential IP from your city, with natural 2–15 minute reply delays and automatic respect for daily limits. Across thousands of accounts and nine months of operation, we've had zero bans tied to the platform.</div>
+      </details>
+      <details class="faq-item">
+        <summary>How is this different from Lemlist, Expandi, or HeyReach? <span class="plus">+</span></summary>
+        <div class="ans">Those tools send sequences. Kakiyo holds conversations. Every message — the first one, and every reply after — is generated fresh from the prospect's profile and your playbook. The agent handles objections, answers questions, and books meetings without a human touching the thread. Sequence tools can personalize the first line; Kakiyo composes the whole conversation.</div>
+      </details>
+      <details class="faq-item">
+        <summary>What does setup actually look like? <span class="plus">+</span></summary>
+        <div class="ans">Three steps: Define (paste your pitch, describe your ICP and voice — about 20 minutes), Design (pressure-test the agent on 20 profiles and approve what ships), Deploy (turn it on). Most accounts are live and sending within a business day.</div>
+      </details>
+      <details class="faq-item">
+        <summary>Can I review messages before they go out? <span class="plus">+</span></summary>
+        <div class="ans">Yes — that's Copilot mode. Every draft lands in a review queue, and nothing sends until you approve. You can also mix modes per campaign: Autopilot for warm accounts, Copilot for strategic ones.</div>
+      </details>
+      <details class="faq-item">
+        <summary>Does it work with our CRM? <span class="plus">+</span></summary>
+        <div class="ans">Native integrations with HubSpot, Salesforce, Pipedrive, and Attio. Webhooks for everything else. Every conversation, reply, and booked meeting writes back to the record automatically.</div>
+      </details>
+      <details class="faq-item">
+        <summary>What happens after the 14-day trial? <span class="plus">+</span></summary>
+        <div class="ans">Pick a plan and keep going, or don't — we don't auto-charge at the end of trial. You keep read access to everything the agent did during trial, so you can export conversations even if you walk away.</div>
+      </details>
+    </div>
+  </div>
+</section>
+
+<!-- ========= BIG CTA ========= -->
+<section id="cta">
+  <div class="container">
+    <div class="bigcta">
+      <img src="assets/kakiyo-mark.png" class="mark-bg" alt="">
+      <span class="section-kicker" style="color:var(--brand);">[10] Your move</span>
+      <h2>Your pipeline, running <em>while you sleep.</em></h2>
+      <p>14 days free. Cloud-safe on day one. Every plan includes full agent intelligence — no feature gating, no seat minimums.</p>
+      <div class="hero-cta">
+        <a href="#" class="btn btn-brand btn-lg">Start free trial →</a>
+        <a href="#" class="btn btn-lg" style="background:transparent; color:#fff; border-color:rgba(255,255,255,.3);">Book a 15-min demo</a>
+      </div>
+      <div class="meta">
+        <span><b>4.4 ★</b> Trustpilot</span>
+        <span><b>0</b> bans · ever</span>
+        <span><b>20 min</b> to live</span>
+        <span><b>14 days</b> free, no card</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ========= FOOTER ========= -->
+<footer>
+  <div class="container">
+    <div class="foot-grid">
+      <div class="foot-brand">
+        <div class="brand"><img src="assets/kakiyo-mark.png" alt="">Kakiyo</div>
+        <p>The autonomous SDR that actually sounds human. Running on LinkedIn, safely, at scale.</p>
+        <div style="font-family:'JetBrains Mono', monospace; font-size:11px; color:var(--ink-4);">
+          MADE IN LONDON · © 2026
+        </div>
+      </div>
+      <div class="foot-col">
+        <h6>Product</h6>
+        <ul>
+          <li><a href="#features">Features</a></li>
+          <li><a href="#how">How it works</a></li>
+          <li><a href="Kakiyo Pricing.html">Pricing</a></li>
+          <li><a href="#">Changelog</a></li>
+        </ul>
+      </div>
+      <div class="foot-col">
+        <h6>Use cases</h6>
+        <ul>
+          <li><a href="#">Founders</a></li>
+          <li><a href="#">Agencies</a></li>
+          <li><a href="#">Recruiters</a></li>
+          <li><a href="#">Sales teams</a></li>
+        </ul>
+      </div>
+      <div class="foot-col">
+        <h6>Company</h6>
+        <ul>
+          <li><a href="#">About</a></li>
+          <li><a href="#">Customers</a></li>
+          <li><a href="#">Careers</a></li>
+          <li><a href="#">Contact</a></li>
+        </ul>
+      </div>
+      <div class="foot-col">
+        <h6>Resources</h6>
+        <ul>
+          <li><a href="#">Docs</a></li>
+          <li><a href="#">Playbook library</a></li>
+          <li><a href="#">Security</a></li>
+          <li><a href="#">Privacy</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="foot-bot">
+      <span>© 2026 Kakiyo Ltd. All rights reserved.</span>
+      <span>status.kakiyo.com · all systems normal</span>
+    </div>
+  </div>
+</footer>
+
+<!-- ========= TWEAKS ========= -->
+<div class="tweaks" id="tweaks">
+  <h6>Tweaks</h6>
+  <div class="tweak-row">
+    <div class="lbl">Primary color</div>
+    <div class="tweak-color" data-key="primary">
+      <button data-val="#2F63EB" class="active" style="background:#2F63EB"></button>
+      <button data-val="#0A0A0B" style="background:#0A0A0B"></button>
+      <button data-val="#10a37f" style="background:#10a37f"></button>
+      <button data-val="#ff5b2e" style="background:#ff5b2e"></button>
+    </div>
+  </div>
+  <div class="tweak-row">
+    <div class="lbl">Background tone</div>
+    <div class="tweak-seg" data-key="bg">
+      <button data-val="warm" class="active">Warm</button>
+      <button data-val="cool">Cool</button>
+      <button data-val="pure">Pure</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const TWEAK_DEFAULTS = /*EDITMODE-BEGIN*/{
+  "primary": "#2F63EB",
+  "bg": "warm"
+}/*EDITMODE-END*/;
+
+/* ========= Logo marquee ========= */
+(function(){
+  const logos = ['Meridian','Northwind','Fernside','Relay.io','Gridside','Lanewell','Northbeam','Outbound Studio','Coastway','Everhart','Pillar Labs','Beacon'];
+  const track = document.getElementById('logoTrack');
+  const html = logos.map(n => `<div class="logo-chip"><span class="glyph"></span>${n}</div>`).join('');
+  track.innerHTML = html + html;
+})();
+
+/* ========= Hero type animation ========= */
+(function(){
+  const typingEl = document.getElementById('typingText');
+  const composerEl = document.getElementById('composerText');
+  const bookedBox = document.getElementById('bookedBox');
+  if(!typingEl || !composerEl || !bookedBox) return;
+
+  const replies = [
+    "Love the idea of the agent handling replies. Send me Thursday at 3:30pm and I'll bring my CRO.",
+    "Ok you convinced me. How do I try it without our team noticing?",
+    "Wait — is this AI or a real person? Either way, let's book it.",
+    "Pricing page? And does this work with HubSpot?"
+  ];
+  const composerLines = [
+    "Drafting follow-up based on reply sentiment…",
+    "Proposing Thursday 3:30 PM · CEO time-matched",
+    "Confirming meeting · writing back to CRM…",
+    "Meeting confirmed · logged to HubSpot"
+  ];
+
+  let i = 0;
+  async function cycle(){
+    while(true){
+      const reply = replies[i % replies.length];
+      typingEl.textContent = '';
+      composerEl.textContent = composerLines[0];
+      bookedBox.style.display = 'none';
+      // type
+      for(let c=0; c<reply.length; c++){
+        typingEl.textContent = reply.slice(0, c+1);
+        await wait(18 + Math.random()*30);
+      }
+      await wait(900);
+      composerEl.textContent = composerLines[1];
+      await wait(1400);
+      composerEl.textContent = composerLines[2];
+      await wait(1200);
+      bookedBox.style.display = 'flex';
+      composerEl.textContent = composerLines[3];
+      await wait(3200);
+      i++;
+    }
+  }
+  function wait(ms){return new Promise(r=>setTimeout(r,ms));}
+  cycle();
+})();
+
+/* ========= Parallax on mark ========= */
+(function(){
+  const marks = [document.getElementById('markGhost'), document.getElementById('markGhostB')].filter(Boolean);
+  if(!marks.length) return;
+  window.addEventListener('scroll', () => {
+    const y = window.scrollY;
+    marks.forEach((mark, i) => {
+      const dir = i === 0 ? -1 : 1;
+      mark.style.transform = `translate3d(${y*.05*dir}px, ${y*-.15}px, 0) rotate(${y*.04*dir}deg)`;
+    });
+  }, {passive:true});
+})();
+
+/* ========= Hero video unmute toggle ========= */
+(function(){
+  const btn = document.getElementById('hbUnmute');
+  const video = document.getElementById('hbVideo');
+  const label = document.getElementById('hbUnmuteLabel');
+  if(!btn || !video) return;
+  // Icons
+  const mutedSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" stroke="none"></polygon><line x1="23" y1="9" x2="17" y2="15"></line><line x1="17" y1="9" x2="23" y2="15"></line></svg>';
+  const loudSvg  = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" stroke="none"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path></svg>';
+
+  function render(){
+    btn.firstElementChild.outerHTML = video.muted ? mutedSvg : loudSvg;
+    if(label) label.textContent = video.muted ? 'Unmute' : 'Mute';
+    btn.setAttribute('aria-pressed', String(!video.muted));
+  }
+  btn.addEventListener('click', () => {
+    video.muted = !video.muted;
+    if(!video.muted){
+      // browsers often require user gesture to un-mute; ensure playback continues
+      const p = video.play();
+      if(p && typeof p.catch === 'function') p.catch(()=>{});
+    }
+    render();
+  });
+  render();
+})();
+
+/* ========= FAQ single-open-at-a-time behavior optional (let multiple open) ========= */
+
+/* ========= Tweaks ========= */
+(function(){
+  const state = {...TWEAK_DEFAULTS};
+  const panel = document.getElementById('tweaks');
+
+  function apply(){
+    // primary color
+    document.documentElement.style.setProperty('--brand', state.primary);
+    // derive brand-600 & 050
+    const ramp = {
+      '#2F63EB': ['#2555d4', '#eef3ff'],
+      '#0A0A0B': ['#000000', '#f1f1f2'],
+      '#10a37f': ['#0b8566', '#e7f7f1'],
+      '#ff5b2e': ['#e14617', '#ffeee7']
+    };
+    if(ramp[state.primary]){
+      document.documentElement.style.setProperty('--brand-600', ramp[state.primary][0]);
+      document.documentElement.style.setProperty('--brand-050', ramp[state.primary][1]);
+    }
+    // bg
+    const bgs = {warm:'#FAFAF7', cool:'#F6F7FA', pure:'#FFFFFF'};
+    const panels = {warm:'#F2F3EE', cool:'#EEF1F7', pure:'#F6F6F6'};
+    document.documentElement.style.setProperty('--bg', bgs[state.bg]);
+    document.documentElement.style.setProperty('--panel', panels[state.bg]);
+
+    // update actives
+    panel.querySelectorAll('[data-key]').forEach(group => {
+      const key = group.getAttribute('data-key');
+      group.querySelectorAll('button').forEach(btn => {
+        btn.classList.toggle('active', btn.getAttribute('data-val') === String(state[key]));
+      });
+    });
+  }
+
+  panel.addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-val]');
+    if(!btn) return;
+    const group = btn.closest('[data-key]');
+    const key = group.getAttribute('data-key');
+    state[key] = btn.getAttribute('data-val');
+    apply();
+    try {
+      window.parent.postMessage({type:'__edit_mode_set_keys', edits:{[key]: state[key]}}, '*');
+    } catch(e) {}
+  });
+
+  window.addEventListener('message', (e) => {
+    if(!e.data) return;
+    if(e.data.type === '__activate_edit_mode') panel.classList.add('open');
+    if(e.data.type === '__deactivate_edit_mode') panel.classList.remove('open');
+  });
+
+  // announce AFTER listener is up
+  try { window.parent.postMessage({type:'__edit_mode_available'}, '*'); } catch(e) {}
+  apply();
+})();
+</script>
+</body>
+</html>

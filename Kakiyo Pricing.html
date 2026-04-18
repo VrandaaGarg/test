@@ -1,0 +1,737 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Pricing — Kakiyo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="icon" href="assets/kakiyo-mark.png">
+<style>
+  :root{
+    --brand:#2F63EB;
+    --brand-600:#2555d4;
+    --brand-050:#eef3ff;
+    --ink:#0A0A0B;
+    --ink-2:#2a2a2e;
+    --ink-3:#5a5a62;
+    --ink-4:#8a8a93;
+    --bg:#FAFAF7;
+    --panel:#F2F3EE;
+    --panel-2:#EEF1F9;
+    --line:rgba(10,10,11,.09);
+    --line-2:rgba(10,10,11,.14);
+    --ok:#1f9a5a;
+    --radius:14px;
+    --radius-lg:22px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:'Inter', system-ui, sans-serif;
+    background:var(--bg);
+    color:var(--ink);
+    -webkit-font-smoothing:antialiased;
+    text-rendering:optimizeLegibility;
+  }
+  a{color:inherit; text-decoration:none}
+  button{font-family:inherit}
+  .container{max-width:1240px; margin:0 auto; padding:0 28px;}
+
+  /* NAV */
+  .nav{
+    position:sticky; top:0; z-index:50;
+    background:rgba(250,250,247,.82);
+    backdrop-filter:saturate(140%) blur(10px);
+    -webkit-backdrop-filter:saturate(140%) blur(10px);
+    border-bottom:1px solid var(--line);
+  }
+  .nav-inner{display:flex; align-items:center; justify-content:space-between; height:64px;}
+  .brand{display:flex; align-items:center; gap:10px; font-weight:700; font-size:17px; letter-spacing:-.02em;}
+  .brand img{width:22px; height:22px;}
+  .nav-links{display:flex; gap:28px; font-size:14px; color:var(--ink-2);}
+  .nav-links a:hover, .nav-links a.active{color:var(--ink)}
+  .nav-links a.active{color:var(--brand); font-weight:500;}
+  .nav-cta{display:flex; align-items:center; gap:10px;}
+  .btn{
+    display:inline-flex; align-items:center; gap:8px;
+    height:38px; padding:0 16px; border-radius:9px;
+    font-size:14px; font-weight:500; cursor:pointer;
+    border:1px solid var(--line-2); background:transparent; color:var(--ink);
+    transition:all .15s ease;
+  }
+  .btn:hover{background:#fff; border-color:var(--ink)}
+  .btn-primary{background:var(--ink); color:#fff; border-color:var(--ink);}
+  .btn-primary:hover{background:var(--brand); border-color:var(--brand);}
+  .btn-brand{background:var(--brand); color:#fff; border-color:var(--brand);}
+  .btn-brand:hover{background:var(--brand-600); border-color:var(--brand-600);}
+  .btn-lg{height:46px; padding:0 22px; font-size:15px; border-radius:11px;}
+
+  /* HERO */
+  .page-hero{padding:80px 0 40px; text-align:center; position:relative; overflow:hidden;}
+  .page-hero .mark-ghost{
+    position:absolute; right:-120px; top:-80px;
+    width:440px; height:440px; opacity:.05; pointer-events:none;
+  }
+  .kicker{
+    display:inline-block; font-family:'JetBrains Mono', monospace; font-size:11px;
+    color:var(--brand); letter-spacing:.14em; text-transform:uppercase; margin-bottom:14px;
+  }
+  h1.page-title{
+    font-family:'Inter Tight', sans-serif; font-weight:700;
+    font-size:clamp(48px, 6vw, 84px); line-height:.95; letter-spacing:-.045em;
+    margin:0 0 18px;
+  }
+  h1.page-title em{color:var(--brand); font-style:italic; font-family:'Inter Tight', serif;}
+  h1.page-title .ink-light{color:var(--ink-4); font-weight:500;}
+  .page-sub{font-size:18px; color:var(--ink-3); max-width:640px; margin:0 auto 32px; line-height:1.55;}
+
+  /* Billing toggle */
+  .billing-toggle{
+    display:inline-flex; align-items:center; gap:8px;
+    padding:4px; background:#fff; border:1px solid var(--line-2); border-radius:999px;
+    margin-bottom:56px;
+  }
+  .billing-toggle button{
+    border:none; background:transparent; cursor:pointer;
+    padding:8px 18px; font-size:13px; font-weight:500; color:var(--ink-3);
+    border-radius:999px; display:inline-flex; align-items:center; gap:8px;
+  }
+  .billing-toggle button.active{background:var(--ink); color:#fff;}
+  .billing-toggle .save{
+    font-family:'JetBrains Mono', monospace; font-size:10px;
+    padding:2px 6px; border-radius:4px; background:var(--brand-050); color:var(--brand);
+  }
+  .billing-toggle button.active .save{background:rgba(255,255,255,.15); color:#7fa4ff;}
+
+  /* Pricing grid */
+  .price-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:18px; margin-bottom:80px;}
+  .price{
+    background:#fff; border:1px solid var(--line); border-radius:var(--radius-lg);
+    padding:32px 28px; display:flex; flex-direction:column; gap:20px; position:relative;
+  }
+  .price.featured{
+    background:var(--ink); color:#fff; border-color:var(--ink);
+    transform:translateY(-8px);
+    box-shadow:0 30px 60px -30px rgba(10,10,11,.35);
+  }
+  .price .tier{font-family:'JetBrains Mono', monospace; font-size:11px; color:var(--ink-4); letter-spacing:.1em; text-transform:uppercase;}
+  .price.featured .tier{color:#9aa3bf;}
+  .price .tagline{font-size:13.5px; color:var(--ink-3); margin:0; line-height:1.5;}
+  .price.featured .tagline{color:rgba(255,255,255,.7);}
+  .price .amount{font-family:'Inter Tight', sans-serif; font-size:56px; letter-spacing:-.04em; font-weight:700; line-height:1;}
+  .price .amount .per{font-size:14px; color:var(--ink-4); font-weight:500; letter-spacing:0; margin-left:4px;}
+  .price.featured .amount .per{color:#9aa3bf;}
+  .price .amount .old{
+    font-size:18px; color:var(--ink-4); font-weight:500; text-decoration:line-through; margin-right:10px;
+  }
+  .price.featured .amount .old{color:#6a7290;}
+  .price hr{border:none; border-top:1px solid var(--line); margin:0;}
+  .price.featured hr{border-top-color:rgba(255,255,255,.08);}
+  .price .feat-head{font-family:'JetBrains Mono', monospace; font-size:11px; color:var(--ink-4); letter-spacing:.1em; text-transform:uppercase;}
+  .price.featured .feat-head{color:#9aa3bf;}
+  .price ul{list-style:none; padding:0; margin:0; font-size:14px; display:flex; flex-direction:column; gap:10px;}
+  .price li{display:flex; gap:10px; color:var(--ink-2); align-items:flex-start;}
+  .price.featured li{color:rgba(255,255,255,.82);}
+  .price li::before{content:"✓"; color:var(--brand); font-weight:700; flex-shrink:0;}
+  .price.featured li::before{color:#7fa4ff;}
+  .price .ribbon{
+    position:absolute; top:-12px; left:50%; transform:translateX(-50%);
+    background:var(--brand); color:#fff; padding:5px 14px; border-radius:999px; font-size:11px; font-weight:600;
+    letter-spacing:.02em;
+  }
+
+  /* SECTIONS */
+  section{padding:90px 0;}
+  .section-head{max-width:720px; margin:0 auto 48px; text-align:center;}
+  .section-title{
+    font-family:'Inter Tight', sans-serif; font-weight:700;
+    font-size:clamp(32px, 3.8vw, 48px); line-height:1.05; letter-spacing:-.035em; margin:0 0 14px;
+  }
+  .section-title em{font-style:italic; color:var(--brand); font-family:'Inter Tight', serif;}
+  .section-sub{font-size:17px; color:var(--ink-3); line-height:1.55;}
+
+  /* Comparison table */
+  .compare{background:var(--panel); padding:90px 0; border-top:1px solid var(--line); border-bottom:1px solid var(--line);}
+  .compare-table{
+    background:#fff; border:1px solid var(--line); border-radius:var(--radius-lg); overflow:hidden;
+    font-size:14px;
+  }
+  .compare-table table{width:100%; border-collapse:collapse;}
+  .compare-table thead th{
+    text-align:left; padding:22px 20px; background:#fafaf7;
+    border-bottom:1px solid var(--line);
+    font-family:'Inter Tight', sans-serif; font-size:16px; font-weight:600; letter-spacing:-.015em;
+    color:var(--ink);
+  }
+  .compare-table thead th:first-child{color:var(--ink-4); font-family:'JetBrains Mono', monospace; font-size:11px; letter-spacing:.1em; text-transform:uppercase; font-weight:500;}
+  .compare-table thead th.featured{background:var(--ink); color:#fff;}
+  .compare-table td{
+    padding:16px 20px; border-bottom:1px solid var(--line); color:var(--ink-2); vertical-align:middle;
+  }
+  .compare-table td:first-child{color:var(--ink); font-weight:500;}
+  .compare-table td.featured{background:rgba(47,99,235,.03);}
+  .compare-table tr:last-child td{border-bottom:none;}
+  .compare-table .group-row td{
+    background:#f6f6f0; color:var(--ink-4); font-family:'JetBrains Mono', monospace;
+    font-size:11px; letter-spacing:.1em; text-transform:uppercase; padding:12px 20px;
+  }
+  .check{color:var(--brand); font-weight:700;}
+  .dash{color:var(--ink-4);}
+
+  /* ADD-ONS */
+  .addons{display:grid; grid-template-columns:repeat(3,1fr); gap:16px;}
+  .addon{
+    background:#fff; border:1px solid var(--line); border-radius:var(--radius-lg);
+    padding:26px 24px; display:flex; flex-direction:column; gap:12px;
+  }
+  .addon .ic{
+    width:32px; height:32px; border-radius:8px; background:var(--brand-050); color:var(--brand);
+    display:grid; place-items:center; font-weight:700; font-size:14px;
+  }
+  .addon h4{font-family:'Inter Tight', sans-serif; font-size:18px; letter-spacing:-.02em; margin:0; font-weight:600;}
+  .addon p{font-size:13.5px; color:var(--ink-3); line-height:1.5; margin:0;}
+  .addon .price-tag{
+    margin-top:auto; padding-top:14px; border-top:1px solid var(--line);
+    display:flex; justify-content:space-between; align-items:center;
+    font-size:13px;
+  }
+  .addon .price-tag b{font-family:'Inter Tight'; font-size:20px; letter-spacing:-.02em;}
+  .addon .price-tag span{color:var(--ink-4); font-size:12px;}
+
+  /* CALCULATOR */
+  .calc-wrap{
+    background:var(--ink); color:#fff; border-radius:var(--radius-lg);
+    padding:40px; display:grid; grid-template-columns:1fr 1fr; gap:40px; align-items:center;
+  }
+  .calc-wrap h3{font-family:'Inter Tight'; font-size:32px; letter-spacing:-.03em; margin:0 0 10px; font-weight:700;}
+  .calc-wrap p{color:rgba(255,255,255,.65); font-size:15px; line-height:1.55; margin:0 0 24px;}
+  .slider-row{margin-bottom:20px;}
+  .slider-row .lbl{display:flex; justify-content:space-between; font-size:13px; margin-bottom:10px; color:rgba(255,255,255,.7);}
+  .slider-row .val{color:#fff; font-family:'JetBrains Mono', monospace;}
+  .slider-row input[type=range]{
+    width:100%; -webkit-appearance:none; appearance:none;
+    height:4px; border-radius:4px; background:rgba(255,255,255,.15); outline:none;
+  }
+  .slider-row input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none; appearance:none;
+    width:18px; height:18px; border-radius:50%; background:var(--brand); cursor:pointer;
+    border:3px solid #fff;
+  }
+  .calc-result{
+    background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.1);
+    border-radius:16px; padding:28px;
+  }
+  .calc-result .muted{font-family:'JetBrains Mono', monospace; font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:rgba(255,255,255,.5);}
+  .calc-result .big{font-family:'Inter Tight'; font-size:64px; letter-spacing:-.04em; font-weight:700; line-height:1; margin:12px 0;}
+  .calc-result .big .unit{font-size:18px; font-weight:500; color:rgba(255,255,255,.6);}
+  .calc-result .breakdown{display:flex; justify-content:space-between; font-size:13px; color:rgba(255,255,255,.65); padding:12px 0; border-top:1px solid rgba(255,255,255,.1);}
+  .calc-result .breakdown:first-of-type{border-top:none;}
+  .calc-result .rec{
+    margin-top:16px; padding:12px 14px; background:var(--brand); border-radius:10px;
+    font-size:13px; display:flex; justify-content:space-between; align-items:center;
+  }
+
+  /* FAQ */
+  .faq{max-width:820px; margin:0 auto;}
+  .faq-item{border-bottom:1px solid var(--line); padding:22px 0; cursor:pointer;}
+  .faq-item summary{
+    list-style:none; display:flex; align-items:center; justify-content:space-between; gap:20px;
+    font-family:'Inter Tight', sans-serif; font-size:19px; font-weight:600; letter-spacing:-.02em;
+  }
+  .faq-item summary::-webkit-details-marker{display:none;}
+  .faq-item .plus{color:var(--ink-4); font-size:22px; transition:transform .2s;}
+  .faq-item[open] .plus{transform:rotate(45deg); color:var(--brand);}
+  .faq-item .ans{font-size:15px; color:var(--ink-3); line-height:1.6; margin-top:12px; padding-right:40px;}
+
+  /* CTA */
+  .bigcta{
+    background:var(--ink); color:#fff; border-radius:28px;
+    padding:72px 48px; position:relative; overflow:hidden;
+    display:grid; grid-template-columns:1.4fr 1fr; gap:40px; align-items:center;
+  }
+  .bigcta h2{
+    font-family:'Inter Tight', sans-serif; font-size:clamp(36px, 4vw, 56px);
+    line-height:1; letter-spacing:-.04em; font-weight:700; margin:0 0 16px;
+  }
+  .bigcta h2 em{color:var(--brand); font-style:italic;}
+  .bigcta p{font-size:16px; color:rgba(255,255,255,.65); margin:0 0 28px; line-height:1.5;}
+  .bigcta .meta{display:flex; flex-direction:column; gap:14px;}
+  .bigcta .meta-row{display:flex; justify-content:space-between; padding:14px 0; border-bottom:1px solid rgba(255,255,255,.08); font-size:13px; color:rgba(255,255,255,.6);}
+  .bigcta .meta-row b{color:#fff; font-weight:500;}
+  .bigcta .meta-row:first-child{border-top:1px solid rgba(255,255,255,.08);}
+
+  /* FOOTER */
+  footer{padding:60px 0 40px; border-top:1px solid var(--line);}
+  .foot-grid{display:grid; grid-template-columns:1.4fr 1fr 1fr 1fr 1fr; gap:40px;}
+  .foot-col h6{font-family:'JetBrains Mono', monospace; font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:var(--ink-4); margin:0 0 14px;}
+  .foot-col ul{list-style:none; padding:0; margin:0; display:flex; flex-direction:column; gap:10px;}
+  .foot-col a{font-size:14px; color:var(--ink-2);}
+  .foot-col a:hover{color:var(--brand)}
+  .foot-brand p{font-size:14px; color:var(--ink-3); margin:12px 0 18px; line-height:1.5; max-width:300px;}
+  .foot-bot{margin-top:50px; padding-top:24px; border-top:1px solid var(--line); display:flex; justify-content:space-between; font-size:12.5px; color:var(--ink-4);}
+
+  @media (max-width: 960px){
+    .price-grid, .addons, .foot-grid{grid-template-columns:1fr;}
+    .price.featured{transform:none;}
+    .calc-wrap{grid-template-columns:1fr;}
+    .bigcta{grid-template-columns:1fr; padding:48px 28px;}
+    .nav-links{display:none;}
+    .compare-table{overflow-x:auto;}
+    .compare-table table{min-width:720px;}
+  }
+</style>
+</head>
+<body data-screen-label="Pricing">
+
+<!-- NAV -->
+<nav class="nav">
+  <div class="container nav-inner">
+    <a class="brand" href="index.html">
+      <img src="assets/kakiyo-mark.png" alt="Kakiyo">
+      Kakiyo
+    </a>
+    <div class="nav-links">
+      <a href="index.html#features">Product</a>
+      <a href="index.html#how">How it works</a>
+      <a href="index.html#usecases">Use cases</a>
+      <a href="Kakiyo Pricing.html" class="active">Pricing</a>
+      <a href="index.html#faq">FAQ</a>
+    </div>
+    <div class="nav-cta">
+      <a href="#" class="btn" style="border:none">Sign in</a>
+      <a href="#cta" class="btn btn-primary">Start free trial →</a>
+    </div>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="page-hero">
+  <img src="assets/kakiyo-mark.png" class="mark-ghost" alt="">
+  <div class="container">
+    <span class="kicker">— Pricing</span>
+    <h1 class="page-title">Pay for <em>pipeline.</em><br/><span class="ink-light">Not seats you don't fill.</span></h1>
+    <p class="page-sub">14 days free, no credit card. Every plan includes full agent intelligence, reply handling, and CRM sync. Cancel anytime — the agent keeps working until the minute you leave.</p>
+
+    <div class="billing-toggle" role="tablist">
+      <button id="billMonthly">Monthly</button>
+      <button id="billYearly" class="active">Yearly <span class="save">− 20%</span></button>
+    </div>
+
+    <!-- PRICING GRID -->
+    <div class="price-grid">
+      <div class="price">
+        <div>
+          <div class="tier">Solo</div>
+        </div>
+        <p class="tagline">One operator, one LinkedIn. Founders running pipeline alongside the product.</p>
+        <div class="amount">
+          <span class="old" data-old-m="$149" data-old-y="$149">$149</span>
+          <span data-m="$149" data-y="$119">$119</span>
+          <span class="per">/ mo</span>
+        </div>
+        <a href="#" class="btn btn-lg" style="justify-content:center">Start free trial</a>
+        <hr/>
+        <div class="feat-head">Included</div>
+        <ul>
+          <li>1 connected LinkedIn account</li>
+          <li>Up to 300 conversations / mo</li>
+          <li>Autopilot + Copilot modes</li>
+          <li>Calendar + CRM (HubSpot, Pipedrive)</li>
+          <li>Agent playbook + voice tuning</li>
+          <li>Email support</li>
+        </ul>
+      </div>
+
+      <div class="price featured">
+        <span class="ribbon">Most popular</span>
+        <div>
+          <div class="tier">Team</div>
+        </div>
+        <p class="tagline">Sales pods, founders with reps, and growing teams running governed outbound.</p>
+        <div class="amount">
+          <span class="old" data-old-m="$449" data-old-y="$449">$449</span>
+          <span data-m="$449" data-y="$359">$359</span>
+          <span class="per">/ mo</span>
+        </div>
+        <a href="#" class="btn btn-brand btn-lg" style="justify-content:center">Start free trial</a>
+        <hr/>
+        <div class="feat-head">Everything in Solo, plus</div>
+        <ul>
+          <li>Up to 5 LinkedIn accounts</li>
+          <li>Up to 1,500 conversations / mo</li>
+          <li>Shared playbooks + voice library</li>
+          <li>Analytics, audit trail, seat permissions</li>
+          <li>Salesforce + Attio + webhooks</li>
+          <li>Priority Slack support</li>
+        </ul>
+      </div>
+
+      <div class="price">
+        <div>
+          <div class="tier">Agency / Enterprise</div>
+        </div>
+        <p class="tagline">Agencies with multi-client campaigns, or enterprise teams needing SSO and custom SLAs.</p>
+        <div class="amount">
+          <span>Custom</span>
+        </div>
+        <a href="#" class="btn btn-lg" style="justify-content:center">Talk to sales</a>
+        <hr/>
+        <div class="feat-head">Everything in Team, plus</div>
+        <ul>
+          <li>Unlimited accounts & conversations</li>
+          <li>White-label dashboard + reports</li>
+          <li>SSO, SAML, SOC 2 room access</li>
+          <li>Dedicated success manager</li>
+          <li>Custom integrations + API</li>
+          <li>Flexible annual contracts</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CALCULATOR -->
+<section style="padding:40px 0 100px;">
+  <div class="container">
+    <div class="calc-wrap">
+      <div>
+        <div class="kicker" style="color:#7fa4ff;">— ROI calculator</div>
+        <h3>See what Kakiyo costs vs. an SDR.</h3>
+        <p>Most teams replace one or two SDRs with Kakiyo and still run more pipeline. Drag the sliders to see it for your setup.</p>
+
+        <div class="slider-row">
+          <div class="lbl"><span>LinkedIn accounts</span><span class="val" id="vAcct">3</span></div>
+          <input type="range" min="1" max="10" value="3" id="sAcct">
+        </div>
+        <div class="slider-row">
+          <div class="lbl"><span>Monthly conversations / account</span><span class="val" id="vConv">300</span></div>
+          <input type="range" min="100" max="500" step="50" value="300" id="sConv">
+        </div>
+        <div class="slider-row">
+          <div class="lbl"><span>SDR you'd otherwise hire</span><span class="val" id="vSDR">$6,500 / mo</span></div>
+          <input type="range" min="3000" max="12000" step="500" value="6500" id="sSDR">
+        </div>
+      </div>
+
+      <div class="calc-result">
+        <div class="muted">You'd pay</div>
+        <div class="big"><span id="kakPrice">$359</span><span class="unit"> / mo</span></div>
+        <div class="breakdown"><span>Replacing SDR cost</span><b id="sdrSave">$6,500 / mo</b></div>
+        <div class="breakdown"><span>Est. conversations handled</span><b id="convTotal">900 / mo</b></div>
+        <div class="breakdown"><span>Annualized savings</span><b id="annual">$73,692</b></div>
+        <div class="rec"><span>Recommended plan</span><b id="recPlan">Team</b></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- COMPARE TABLE -->
+<section class="compare">
+  <div class="container">
+    <div class="section-head">
+      <div class="kicker">— Full comparison</div>
+      <h2 class="section-title">Every feature, <em>side by side.</em></h2>
+      <p class="section-sub">No asterisks. No "contact us" traps for basic functionality. Here's what actually comes in each plan.</p>
+    </div>
+
+    <div class="compare-table">
+      <table>
+        <thead>
+          <tr>
+            <th>Feature</th>
+            <th>Solo</th>
+            <th class="featured">Team</th>
+            <th>Enterprise</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="group-row"><td colspan="4">— Agent intelligence</td></tr>
+          <tr><td>AI conversation engine</td><td><span class="check">✓</span></td><td class="featured"><span class="check">✓</span></td><td><span class="check">✓</span></td></tr>
+          <tr><td>Two-way reply handling</td><td><span class="check">✓</span></td><td class="featured"><span class="check">✓</span></td><td><span class="check">✓</span></td></tr>
+          <tr><td>Objection handling + qualification</td><td><span class="check">✓</span></td><td class="featured"><span class="check">✓</span></td><td><span class="check">✓</span></td></tr>
+          <tr><td>Voice tuning & playbooks</td><td>1 playbook</td><td class="featured">Unlimited</td><td>Unlimited + templates</td></tr>
+          <tr><td>Auto-booking on calendar</td><td><span class="check">✓</span></td><td class="featured"><span class="check">✓</span></td><td><span class="check">✓</span></td></tr>
+
+          <tr class="group-row"><td colspan="4">— Volume & accounts</td></tr>
+          <tr><td>LinkedIn accounts</td><td>1</td><td class="featured">Up to 5</td><td>Unlimited</td></tr>
+          <tr><td>Conversations / month</td><td>300</td><td class="featured">1,500</td><td>Unlimited</td></tr>
+          <tr><td>Team seats</td><td>1</td><td class="featured">Up to 10</td><td>Unlimited</td></tr>
+
+          <tr class="group-row"><td colspan="4">— Safety & infrastructure</td></tr>
+          <tr><td>Cloud browser sessions</td><td><span class="check">✓</span></td><td class="featured"><span class="check">✓</span></td><td><span class="check">✓</span></td></tr>
+          <tr><td>Local residential IP</td><td><span class="check">✓</span></td><td class="featured"><span class="check">✓</span></td><td><span class="check">✓</span></td></tr>
+          <tr><td>Natural reply delays</td><td><span class="check">✓</span></td><td class="featured"><span class="check">✓</span></td><td><span class="check">✓</span></td></tr>
+          <tr><td>Daily limit compliance</td><td><span class="check">✓</span></td><td class="featured"><span class="check">✓</span></td><td><span class="check">✓</span></td></tr>
+
+          <tr class="group-row"><td colspan="4">— Integrations</td></tr>
+          <tr><td>HubSpot + Pipedrive</td><td><span class="check">✓</span></td><td class="featured"><span class="check">✓</span></td><td><span class="check">✓</span></td></tr>
+          <tr><td>Salesforce + Attio</td><td><span class="dash">—</span></td><td class="featured"><span class="check">✓</span></td><td><span class="check">✓</span></td></tr>
+          <tr><td>Webhooks + Zapier</td><td><span class="check">✓</span></td><td class="featured"><span class="check">✓</span></td><td><span class="check">✓</span></td></tr>
+          <tr><td>Full REST API</td><td><span class="dash">—</span></td><td class="featured">Rate-limited</td><td>Unlimited</td></tr>
+
+          <tr class="group-row"><td colspan="4">— Governance & security</td></tr>
+          <tr><td>Audit log + conversation history</td><td>30 days</td><td class="featured">1 year</td><td>Unlimited</td></tr>
+          <tr><td>SSO / SAML</td><td><span class="dash">—</span></td><td class="featured"><span class="dash">—</span></td><td><span class="check">✓</span></td></tr>
+          <tr><td>SOC 2 Type II report</td><td><span class="dash">—</span></td><td class="featured">On request</td><td>Included</td></tr>
+          <tr><td>DPA / custom MSA</td><td><span class="dash">—</span></td><td class="featured">Standard DPA</td><td>Custom MSA</td></tr>
+
+          <tr class="group-row"><td colspan="4">— Support</td></tr>
+          <tr><td>Email support</td><td>48h SLA</td><td class="featured">12h SLA</td><td>4h SLA</td></tr>
+          <tr><td>Shared Slack channel</td><td><span class="dash">—</span></td><td class="featured"><span class="check">✓</span></td><td><span class="check">✓</span></td></tr>
+          <tr><td>Dedicated success manager</td><td><span class="dash">—</span></td><td class="featured"><span class="dash">—</span></td><td><span class="check">✓</span></td></tr>
+          <tr><td>Onboarding session</td><td>Self-serve</td><td class="featured">Group</td><td>1-on-1</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ADDONS -->
+<section>
+  <div class="container">
+    <div class="section-head">
+      <div class="kicker">— Add-ons</div>
+      <h2 class="section-title">Dial in exactly <em>what you need.</em></h2>
+      <p class="section-sub">Stack these on any plan. Cancel any add-on anytime — billed per month, pro-rated.</p>
+    </div>
+
+    <div class="addons">
+      <div class="addon">
+        <div class="ic">+</div>
+        <h4>Extra LinkedIn account</h4>
+        <p>Beyond your plan's included accounts. Each with its own voice, playbook, and local IP.</p>
+        <div class="price-tag"><b>$79 <span>/ mo</span></b><span>per account</span></div>
+      </div>
+      <div class="addon">
+        <div class="ic">◎</div>
+        <h4>Data enrichment</h4>
+        <p>Email, phone, company data appended to every qualified lead. Powered by Apollo + Clearbit.</p>
+        <div class="price-tag"><b>$99 <span>/ mo</span></b><span>unlimited lookups</span></div>
+      </div>
+      <div class="addon">
+        <div class="ic">✺</div>
+        <h4>Dedicated agent training</h4>
+        <p>Our team trains the agent on your best-performing conversations and coaches your playbook weekly.</p>
+        <div class="price-tag"><b>$499 <span>/ mo</span></b><span>includes monthly review</span></div>
+      </div>
+      <div class="addon">
+        <div class="ic">⊞</div>
+        <h4>White-label reporting</h4>
+        <p>Your logo, your domain, your client-facing dashboard. Built for agencies running on Team plan.</p>
+        <div class="price-tag"><b>$149 <span>/ mo</span></b><span>unlimited client seats</span></div>
+      </div>
+      <div class="addon">
+        <div class="ic">↗</div>
+        <h4>Priority IP pool</h4>
+        <p>Premium residential IPs with 99.99% uptime. Recommended for high-volume enterprise accounts.</p>
+        <div class="price-tag"><b>$199 <span>/ mo</span></b><span>per account</span></div>
+      </div>
+      <div class="addon">
+        <div class="ic">◐</div>
+        <h4>Custom integrations</h4>
+        <p>Our engineers build a direct integration with your CRM, data warehouse, or internal tooling.</p>
+        <div class="price-tag"><b>From $2,500</b><span>one-time build</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FAQ -->
+<section style="background:var(--panel); padding:100px 0;">
+  <div class="container">
+    <div class="section-head">
+      <div class="kicker">— Pricing questions</div>
+      <h2 class="section-title">The things finance teams ask.</h2>
+    </div>
+    <div class="faq">
+      <details class="faq-item" open>
+        <summary>How does the 14-day free trial work? <span class="plus">+</span></summary>
+        <div class="ans">No credit card required. You get full access to every feature on the Team plan for 14 days, including live agent conversations and CRM sync. At the end of trial, you pick a plan — we never auto-charge. If you walk away, you keep read-only access to everything the agent did.</div>
+      </details>
+      <details class="faq-item">
+        <summary>What counts as a "conversation"? <span class="plus">+</span></summary>
+        <div class="ans">A conversation is a unique prospect thread — from the first outreach through the final reply. A prospect who replies 12 times is one conversation, not twelve. We only count conversations where the agent actually sent a message; no silent drafts or queued prospects eat your quota.</div>
+      </details>
+      <details class="faq-item">
+        <summary>Can I change plans mid-cycle? <span class="plus">+</span></summary>
+        <div class="ans">Yes — upgrades prorate immediately, downgrades take effect at the next billing cycle. If you upgrade, we'll credit the unused portion of your current plan against the new one.</div>
+      </details>
+      <details class="faq-item">
+        <summary>Do you offer annual discounts? <span class="plus">+</span></summary>
+        <div class="ans">Yes, 20% off when billed annually (prices above reflect the discount on the Yearly toggle). Enterprise contracts can negotiate multi-year discounts and custom payment terms.</div>
+      </details>
+      <details class="faq-item">
+        <summary>What if my team exceeds the conversation limit? <span class="plus">+</span></summary>
+        <div class="ans">We'll notify you at 80% and 95%. If you hit the cap, the agent pauses new outreach (existing conversations keep going) until you approve an overage at $0.20 per extra conversation or bump up a tier.</div>
+      </details>
+      <details class="faq-item">
+        <summary>Do you offer startup or non-profit discounts? <span class="plus">+</span></summary>
+        <div class="ans">Yes — 50% off the first year for pre-seed and seed-stage startups (YC, Techstars, EF alumni get it automatically). 40% off for registered non-profits. Email sales@kakiyo.com with proof.</div>
+      </details>
+      <details class="faq-item">
+        <summary>Is there a setup or onboarding fee? <span class="plus">+</span></summary>
+        <div class="ans">No. Solo and Team are fully self-serve. Enterprise customers get a 1-on-1 onboarding session at no cost as part of the contract.</div>
+      </details>
+      <details class="faq-item">
+        <summary>How do you handle refunds? <span class="plus">+</span></summary>
+        <div class="ans">Monthly plans are non-refundable but cancelable anytime (you get access through the end of the current period). Annual plans are refundable pro-rata within the first 30 days.</div>
+      </details>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section id="cta">
+  <div class="container">
+    <div class="bigcta">
+      <div>
+        <div class="kicker" style="color:#7fa4ff;">— Get started</div>
+        <h2>Stop paying for <em>tools.</em><br/>Start paying for meetings.</h2>
+        <p>14-day free trial. No credit card. Live in 20 minutes. If it doesn't book meetings, you don't pay — ever.</p>
+        <div style="display:flex; gap:12px; flex-wrap:wrap;">
+          <a href="#" class="btn btn-brand btn-lg">Start free trial →</a>
+          <a href="#" class="btn btn-lg" style="background:transparent; color:#fff; border-color:rgba(255,255,255,.3);">Book a demo</a>
+        </div>
+      </div>
+      <div class="meta">
+        <div class="meta-row"><span>Trustpilot rating</span><b>4.4 ★</b></div>
+        <div class="meta-row"><span>Account bans, ever</span><b>0</b></div>
+        <div class="meta-row"><span>Time to live</span><b>20 min</b></div>
+        <div class="meta-row"><span>Free trial length</span><b>14 days</b></div>
+        <div class="meta-row"><span>Credit card required</span><b>No</b></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="container">
+    <div class="foot-grid">
+      <div class="foot-brand">
+        <div class="brand"><img src="assets/kakiyo-mark.png" alt="">Kakiyo</div>
+        <p>The autonomous SDR that actually sounds human. Running on LinkedIn, safely, at scale.</p>
+        <div style="font-family:'JetBrains Mono', monospace; font-size:11px; color:var(--ink-4);">
+          MADE IN LONDON · © 2026
+        </div>
+      </div>
+      <div class="foot-col">
+        <h6>Product</h6>
+        <ul>
+          <li><a href="index.html#features">Features</a></li>
+          <li><a href="index.html#how">How it works</a></li>
+          <li><a href="Kakiyo Pricing.html">Pricing</a></li>
+          <li><a href="#">Changelog</a></li>
+        </ul>
+      </div>
+      <div class="foot-col">
+        <h6>Use cases</h6>
+        <ul>
+          <li><a href="#">Founders</a></li>
+          <li><a href="#">Agencies</a></li>
+          <li><a href="#">Recruiters</a></li>
+          <li><a href="#">Sales teams</a></li>
+        </ul>
+      </div>
+      <div class="foot-col">
+        <h6>Company</h6>
+        <ul>
+          <li><a href="#">About</a></li>
+          <li><a href="#">Customers</a></li>
+          <li><a href="#">Careers</a></li>
+          <li><a href="#">Contact</a></li>
+        </ul>
+      </div>
+      <div class="foot-col">
+        <h6>Resources</h6>
+        <ul>
+          <li><a href="#">Docs</a></li>
+          <li><a href="#">Security</a></li>
+          <li><a href="#">Privacy</a></li>
+          <li><a href="#">Terms</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="foot-bot">
+      <span>© 2026 Kakiyo Ltd. All rights reserved.</span>
+      <span>status.kakiyo.com · all systems normal</span>
+    </div>
+  </div>
+</footer>
+
+<script>
+/* Calculator */
+const sAcct = document.getElementById('sAcct');
+const sConv = document.getElementById('sConv');
+const sSDR = document.getElementById('sSDR');
+const vAcct = document.getElementById('vAcct');
+const vConv = document.getElementById('vConv');
+const vSDR = document.getElementById('vSDR');
+const kakPrice = document.getElementById('kakPrice');
+const sdrSave = document.getElementById('sdrSave');
+const convTotal = document.getElementById('convTotal');
+const annual = document.getElementById('annual');
+const recPlan = document.getElementById('recPlan');
+
+function fmt(n){ return '$' + n.toLocaleString(); }
+
+function updateCalc(){
+  const accts = +sAcct.value;
+  const conv = +sConv.value;
+  const sdr = +sSDR.value;
+  const isYearly = document.getElementById('billYearly').classList.contains('active');
+
+  vAcct.textContent = accts;
+  vConv.textContent = conv;
+  vSDR.textContent = fmt(sdr) + ' / mo';
+
+  // Plan selection
+  const totalConv = accts * conv;
+  let plan, price;
+  if(accts === 1 && totalConv <= 300){
+    plan = 'Solo';
+    price = isYearly ? 119 : 149;
+  } else if(accts <= 5 && totalConv <= 1500){
+    plan = 'Team';
+    price = isYearly ? 359 : 449;
+  } else {
+    plan = 'Enterprise';
+    price = Math.round((isYearly ? 359 : 449) + (accts - 5) * 79 * (isYearly ? 0.8 : 1));
+  }
+
+  kakPrice.textContent = fmt(price);
+  sdrSave.textContent = fmt(sdr) + ' / mo';
+  convTotal.textContent = totalConv.toLocaleString() + ' / mo';
+  annual.textContent = fmt((sdr - price) * 12);
+  recPlan.textContent = plan;
+}
+sAcct.addEventListener('input', updateCalc);
+sConv.addEventListener('input', updateCalc);
+sSDR.addEventListener('input', updateCalc);
+updateCalc();
+
+/* Billing toggle */
+(function(){
+  const m = document.getElementById('billMonthly');
+  const y = document.getElementById('billYearly');
+  const setBilling = (mode) => {
+    const isYearly = mode === 'yearly';
+    m.classList.toggle('active', !isYearly);
+    y.classList.toggle('active', isYearly);
+    document.querySelectorAll('[data-m][data-y]').forEach(el => {
+      el.textContent = isYearly ? el.getAttribute('data-y') : el.getAttribute('data-m');
+    });
+    document.querySelectorAll('.old').forEach(el => {
+      el.style.display = isYearly ? 'inline' : 'none';
+    });
+    updateCalc();
+  };
+  m.addEventListener('click', () => setBilling('monthly'));
+  y.addEventListener('click', () => setBilling('yearly'));
+  setBilling('yearly');
+})();
+</script>
+</body>
+</html>
